@@ -345,7 +345,7 @@ CROSS_DOMAIN_TEMPLATES = [
      [("on_belt", ["fruit_1", "belt_1"]), ("reachable", ["robot", "fruit_1"]),
       ("graspable", ["fruit_1"]), ("cooked", ["fruit_1"])],
      [("served", ["fruit_1"])],
-     "B", ["industrial", "restaurant"]),
+     "B", ["industrial", "restaurant", "retail"]),
 
     ("xd_shelf_serve_crowded",
      {"fruit_1": "fruit", "snack_1": "snack", "shelf_1": "shelf", "tray_1": "tray", "robot": "agent"},
