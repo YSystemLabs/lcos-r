@@ -1,18 +1,20 @@
 {
+  "schema_version": 2,
   "S_t": {
     "pen": "tool",
-    "pen_holder": "container",
-    "whiteboard": "surface",
+    "pen_holder": "bin",
+    "desk": "surface",
+    "whiteboard": "object",
     "whiteboard_eraser": "tool",
     "shredder": "appliance",
     "printer": "appliance",
     "tissue_box": "container",
     "stamp": "tool",
-    "nameplate": "object",
+    "nameplate": "item",
     "door": "object",
     "door_lock": "object",
     "reimbursement_form": "document",
-    "felt_bag": "container"
+    "felt_bag": "storage"
   },
   "D_t": {},
   "R_b": {
@@ -55,8 +57,8 @@
       "name": "on_desk",
       "arity": 2,
       "param_types": [
-        "object",
-        "surface"
+        "item",
+        "desk"
       ]
     },
     "in_holder": {
@@ -64,7 +66,7 @@
       "arity": 2,
       "param_types": [
         "tool",
-        "container"
+        "pen_holder"
       ]
     }
   },
@@ -83,15 +85,15 @@
       "name": "stamp_doc",
       "parameters": [
         {
-          "name": "doc",
+          "name": "x",
           "type_name": "document"
         },
         {
-          "name": "stamp",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "stamp"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -99,8 +101,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "stamp"
+            "a",
+            "t"
           ]
         }
       ],
@@ -108,7 +110,7 @@
         {
           "name": "stamped",
           "args": [
-            "doc"
+            "x"
           ]
         }
       ]
@@ -117,15 +119,15 @@
       "name": "shred",
       "parameters": [
         {
-          "name": "doc",
+          "name": "x",
           "type_name": "document"
         },
         {
-          "name": "shredder",
-          "type_name": "appliance"
+          "name": "t",
+          "type_name": "shredder"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -133,14 +135,14 @@
         {
           "name": "reachable",
           "args": [
-            "agent",
-            "shredder"
+            "a",
+            "t"
           ]
         },
         {
           "name": "powered_on",
           "args": [
-            "shredder"
+            "t"
           ]
         }
       ],
@@ -148,7 +150,7 @@
         {
           "name": "shredded",
           "args": [
-            "doc"
+            "x"
           ]
         }
       ]
@@ -157,15 +159,15 @@
       "name": "print_doc",
       "parameters": [
         {
-          "name": "doc",
+          "name": "x",
           "type_name": "document"
         },
         {
-          "name": "printer",
-          "type_name": "appliance"
+          "name": "t",
+          "type_name": "printer"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -173,14 +175,14 @@
         {
           "name": "reachable",
           "args": [
-            "agent",
-            "printer"
+            "a",
+            "t"
           ]
         },
         {
           "name": "powered_on",
           "args": [
-            "printer"
+            "t"
           ]
         }
       ],
@@ -188,7 +190,7 @@
         {
           "name": "printed",
           "args": [
-            "doc"
+            "x"
           ]
         }
       ]
@@ -197,15 +199,15 @@
       "name": "file",
       "parameters": [
         {
-          "name": "doc",
+          "name": "x",
           "type_name": "document"
         },
         {
-          "name": "box",
-          "type_name": "container"
+          "name": "b",
+          "type_name": "felt_bag"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -213,8 +215,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "doc"
+            "a",
+            "x"
           ]
         }
       ],
@@ -222,14 +224,28 @@
         {
           "name": "filed",
           "args": [
-            "doc"
+            "x"
           ]
         },
         {
-          "name": "in_holder",
+          "name": "in",
           "args": [
-            "doc",
-            "box"
+            "x",
+            "b"
+          ]
+        },
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
       ]
@@ -238,15 +254,15 @@
       "name": "turn_key",
       "parameters": [
         {
-          "name": "key",
-          "type_name": "object"
+          "name": "k",
+          "type_name": "key"
         },
         {
           "name": "lock",
-          "type_name": "object"
+          "type_name": "door_lock"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -254,8 +270,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "key"
+            "a",
+            "k"
           ]
         }
       ],
@@ -268,70 +284,36 @@
           "negated": true
         }
       ]
-    },
-    "slide": {
-      "name": "slide",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "reachable",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ],
-      "effects": []
     }
   },
   "E_t": [],
   "C_t": {
-    "confidential_shred": {
-      "name": "confidential_shred",
-      "condition": [
+    "confidential_no_file": {
+      "name": "confidential_no_file",
+      "actions": [
+        "file"
+      ],
+      "requires": [
         {
           "name": "confidential",
           "args": [
-            "doc"
-          ]
-        }
-      ],
-      "consequence": [
-        {
-          "name": "require_shred",
-          "args": [
-            "doc"
-          ]
+            "x"
+          ],
+          "negated": true
         }
       ]
     },
     "file_order": {
       "name": "file_order",
-      "condition": [
+      "actions": [
+        "file"
+      ],
+      "requires": [
         {
           "name": "stamped",
           "args": [
-            "doc"
-          ],
-          "negated": true
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_file",
-          "args": [
-            "doc"
-          ],
-          "negated": true
+            "x"
+          ]
         }
       ]
     }
@@ -339,13 +321,61 @@
   "rules": [
     {
       "name": "doc_processed",
-      "type": "derivation",
-      "body": "doc_processed(x) ≡ stamped(x) ∧ filed(x)"
+      "params": [
+        [
+          "x",
+          "document"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "stamped",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "filed",
+          "args": [
+            "x"
+          ]
+        }
+      ]
     },
     {
       "name": "room_secured",
-      "type": "derivation",
-      "body": "room_secured(room) ≡ locked(room) ∧ ¬powered_on(light)"
+      "params": [
+        [
+          "d",
+          "door_lock"
+        ],
+        [
+          "l",
+          "appliance"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "locked",
+          "args": [
+            "d"
+          ]
+        },
+        {
+          "name": "powered_on",
+          "args": [
+            "l"
+          ],
+          "negated": true
+        }
+      ]
     }
-  ]
+  ],
+  "aliases": {
+    "on_desk": "on",
+    "in_holder": "in"
+  },
+  "views": {}
 }

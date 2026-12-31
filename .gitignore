@@ -16,3 +16,5 @@ env/
 .DS_Store
 results/raw/
 results/pilot/
+
+results/v2/

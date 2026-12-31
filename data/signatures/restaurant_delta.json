@@ -1,6 +1,7 @@
 {
+  "schema_version": 2,
   "S_t": {
-    "tray": "container",
+    "tray": "surface",
     "serving_plate": "container",
     "teapot": "container",
     "milk_tea_cup": "container",
@@ -41,8 +42,8 @@
       "name": "on_tray",
       "arity": 2,
       "param_types": [
-        "object",
-        "container"
+        "item",
+        "tray"
       ]
     },
     "sliced": {
@@ -90,15 +91,15 @@
       "name": "chop",
       "parameters": [
         {
-          "name": "food",
+          "name": "x",
           "type_name": "food"
         },
         {
-          "name": "tool",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "knife"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -106,8 +107,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "tool"
+            "a",
+            "t"
           ]
         }
       ],
@@ -115,7 +116,41 @@
         {
           "name": "sliced",
           "args": [
-            "food"
+            "x"
+          ]
+        }
+      ]
+    },
+    "cut": {
+      "name": "cut",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "food"
+        },
+        {
+          "name": "t",
+          "type_name": "knife"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "t"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "sliced",
+          "args": [
+            "x"
           ]
         }
       ]
@@ -124,15 +159,15 @@
       "name": "serve",
       "parameters": [
         {
-          "name": "food",
+          "name": "x",
           "type_name": "food"
         },
         {
-          "name": "tray",
-          "type_name": "container"
+          "name": "dst",
+          "type_name": "tray"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -140,8 +175,8 @@
         {
           "name": "on_tray",
           "args": [
-            "food",
-            "tray"
+            "x",
+            "dst"
           ]
         }
       ],
@@ -149,7 +184,7 @@
         {
           "name": "served",
           "args": [
-            "food"
+            "x"
           ]
         }
       ]
@@ -158,11 +193,11 @@
       "name": "knead",
       "parameters": [
         {
-          "name": "food",
+          "name": "x",
           "type_name": "food"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -170,8 +205,8 @@
         {
           "name": "reachable",
           "args": [
-            "agent",
-            "food"
+            "a",
+            "x"
           ]
         }
       ],
@@ -179,53 +214,20 @@
         {
           "name": "kneaded",
           "args": [
-            "food"
+            "x"
           ]
         }
       ]
-    },
-    "roll_dough": {
-      "name": "roll_dough",
-      "parameters": [
-        {
-          "name": "food",
-          "type_name": "food"
-        },
-        {
-          "name": "tool",
-          "type_name": "tool"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "tool"
-          ]
-        },
-        {
-          "name": "kneaded",
-          "args": [
-            "food"
-          ]
-        }
-      ],
-      "effects": []
     },
     "hand_out": {
       "name": "hand_out",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -233,8 +235,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -242,43 +244,15 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ],
           "negated": true
-        }
-      ]
-    },
-    "cut": {
-      "name": "cut",
-      "parameters": [
-        {
-          "name": "food",
-          "type_name": "food"
         },
         {
-          "name": "tool",
-          "type_name": "tool"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
+          "name": "hand_free",
           "args": [
-            "agent",
-            "tool"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "sliced",
-          "args": [
-            "food"
+            "a"
           ]
         }
       ]
@@ -287,20 +261,15 @@
   "E_t": [],
   "C_t": {
     "hot_safety": {
-      "name": "hot_food_safety",
-      "condition": [
+      "name": "hot_safety",
+      "actions": [
+        "knead"
+      ],
+      "requires": [
         {
           "name": "hot",
           "args": [
-            "food"
-          ]
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_bare_touch",
-          "args": [
-            "food"
+            "x"
           ],
           "negated": true
         }
@@ -308,22 +277,15 @@
     },
     "cook_before_serve": {
       "name": "cook_before_serve",
-      "condition": [
+      "actions": [
+        "serve"
+      ],
+      "requires": [
         {
           "name": "cooked",
           "args": [
-            "food"
-          ],
-          "negated": true
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_serve",
-          "args": [
-            "food"
-          ],
-          "negated": true
+            "x"
+          ]
         }
       ]
     }
@@ -331,13 +293,49 @@
   "rules": [
     {
       "name": "dish_ready",
-      "type": "derivation",
-      "body": "dish_ready(x) ≡ cooked(x) ∧ portioned(x)"
+      "params": [
+        [
+          "x",
+          "food"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "cooked",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "portioned",
+          "args": [
+            "x"
+          ]
+        }
+      ]
     },
     {
       "name": "order_complete",
-      "type": "derivation",
-      "body": "order_complete(x) ≡ served(x)"
+      "params": [
+        [
+          "x",
+          "food"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "served",
+          "args": [
+            "x"
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "aliases": {
+    "on_tray": "on"
+  },
+  "views": {}
 }

@@ -1,16 +1,17 @@
 {
+  "schema_version": 2,
   "S_t": {
     "shelf": "surface",
-    "shopping_cart": "container",
+    "shopping_cart": "bin",
     "checkout_counter": "surface",
     "cash_register": "appliance",
     "barcode_scanner": "tool",
-    "plastic_bag": "container",
-    "cardboard_box": "container",
+    "plastic_bag": "storage",
+    "cardboard_box": "bin",
     "snack": "food",
     "fruit": "food",
     "frozen_item": "food",
-    "price_tag": "object",
+    "price_tag": "item",
     "metal_detector": "tool",
     "gong": "tool"
   },
@@ -20,44 +21,44 @@
       "name": "on_shelf",
       "arity": 2,
       "param_types": [
-        "object",
-        "surface"
+        "item",
+        "shelf"
       ]
     },
     "scanned": {
       "name": "scanned",
       "arity": 1,
       "param_types": [
-        "object"
+        "item"
       ]
     },
     "bagged": {
       "name": "bagged",
       "arity": 1,
       "param_types": [
-        "object"
+        "item"
       ]
     },
     "restocked": {
       "name": "restocked",
       "arity": 1,
       "param_types": [
-        "surface"
+        "shelf"
       ]
     },
     "in_cart": {
       "name": "in_cart",
       "arity": 2,
       "param_types": [
-        "object",
-        "container"
+        "item",
+        "shopping_cart"
       ]
     },
     "price_checked": {
       "name": "price_checked",
       "arity": 1,
       "param_types": [
-        "object"
+        "item"
       ]
     }
   },
@@ -76,15 +77,15 @@
       "name": "scan",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "scanner",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "barcode_scanner"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -92,8 +93,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "scanner"
+            "a",
+            "t"
           ]
         }
       ],
@@ -101,7 +102,7 @@
         {
           "name": "scanned",
           "args": [
-            "obj"
+            "x"
           ]
         }
       ]
@@ -110,15 +111,15 @@
       "name": "bag",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "bag",
-          "type_name": "container"
+          "name": "b",
+          "type_name": "plastic_bag"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -126,8 +127,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -135,14 +136,28 @@
         {
           "name": "bagged",
           "args": [
-            "obj"
+            "x"
           ]
         },
         {
-          "name": "in_cart",
+          "name": "in",
           "args": [
-            "obj",
-            "bag"
+            "x",
+            "b"
+          ]
+        },
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
       ]
@@ -151,15 +166,15 @@
       "name": "restock",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "shelf",
-          "type_name": "surface"
+          "name": "dst",
+          "type_name": "shelf"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -167,8 +182,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -176,14 +191,28 @@
         {
           "name": "on_shelf",
           "args": [
-            "obj",
-            "shelf"
+            "x",
+            "dst"
           ]
         },
         {
           "name": "restocked",
           "args": [
-            "shelf"
+            "dst"
+          ]
+        },
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
       ]
@@ -193,26 +222,15 @@
   "C_t": {
     "shelf_weight": {
       "name": "shelf_weight",
-      "condition": [
+      "actions": [
+        "place",
+        "restock"
+      ],
+      "requires": [
         {
           "name": "shelf_load",
           "args": [
-            "shelf"
-          ]
-        },
-        {
-          "name": "heavy",
-          "args": [
-            "obj"
-          ]
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_place_on_shelf",
-          "args": [
-            "obj",
-            "shelf"
+            "dst"
           ],
           "negated": true
         }
@@ -220,22 +238,15 @@
     },
     "scan_before_bag": {
       "name": "scan_before_bag",
-      "condition": [
+      "actions": [
+        "bag"
+      ],
+      "requires": [
         {
           "name": "scanned",
           "args": [
-            "obj"
-          ],
-          "negated": true
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_bag",
-          "args": [
-            "obj"
-          ],
-          "negated": true
+            "x"
+          ]
         }
       ]
     }
@@ -243,13 +254,57 @@
   "rules": [
     {
       "name": "checkout_ready",
-      "type": "derivation",
-      "body": "checkout_ready(x) ≡ scanned(x) ∧ bagged(x)"
+      "params": [
+        [
+          "x",
+          "item"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "scanned",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "bagged",
+          "args": [
+            "x"
+          ]
+        }
+      ]
     },
     {
       "name": "restock_needed",
-      "type": "derivation",
-      "body": "restock_needed(shelf) ≡ ¬restocked(shelf) ∧ empty(shelf)"
+      "params": [
+        [
+          "s",
+          "shelf"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "restocked",
+          "args": [
+            "s"
+          ],
+          "negated": true
+        },
+        {
+          "name": "clear",
+          "args": [
+            "s"
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "aliases": {
+    "on_shelf": "on",
+    "in_cart": "in"
+  },
+  "views": {}
 }

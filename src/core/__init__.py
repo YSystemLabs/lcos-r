@@ -1,13 +1,13 @@
 """
 LCOS-R 语义签名核心数据结构。
-对应 tech-note §4.2 和 §5.2。
+可执行范围见 docs/P0.md。
 """
 
 from __future__ import annotations
 import json
 import copy
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set
 
 
 @dataclass
@@ -75,25 +75,20 @@ class ActionTemplate:
 
 @dataclass
 class Constraint:
-    """约束条件：对应 C_t / C_star。"""
+    """A named conjunction of action guards, bound by action parameter names."""
     name: str
-    condition: List[Predicate] = field(default_factory=list)  # 前件
-    consequence: List[Predicate] = field(default_factory=list)  # 后件（通常是禁止某动作）
+    actions: List[str]
+    requires: List[Predicate]
 
     def to_dict(self):
-        return {
-            "name": self.name,
-            "condition": [p.to_dict() for p in self.condition],
-            "consequence": [p.to_dict() for p in self.consequence],
-        }
+        return {"name": self.name, "actions": self.actions,
+                "requires": [p.to_dict() for p in self.requires]}
 
     @classmethod
-    def from_dict(cls, d: dict) -> Constraint:
-        return cls(
-            name=d["name"],
-            condition=[Predicate.from_dict(p) for p in d.get("condition", [])],
-            consequence=[Predicate.from_dict(p) for p in d.get("consequence", [])],
-        )
+    def from_dict(cls, d):
+        if set(d) != {"name", "actions", "requires"}:
+            raise ValueError("Unsupported constraint schema. Rebuild the v2 signatures.")
+        return cls(d["name"], d["actions"], [Predicate.from_dict(p) for p in d["requires"]])
 
 
 @dataclass
@@ -150,6 +145,11 @@ class SemanticSignature:
     # 规则（从领域扩展中产生的推理规则）
     rules: List[Dict] = field(default_factory=list)
 
+    # Source definitions are exact only on the declared (possibly narrower) types.
+    aliases: Dict[str, str] = field(default_factory=dict)
+    # Public interfaces retained after Pass 1. Values hold base and parameter types.
+    views: Dict[str, Dict] = field(default_factory=dict)
+
     # ── 统计方法 ──
     def predicate_count(self) -> int:
         return len(self.R_b) + len(self.R_g)
@@ -158,7 +158,7 @@ class SemanticSignature:
         return len(self.A_t)
 
     def rule_count(self) -> int:
-        return len(self.rules)
+        return sum("ref" not in r for r in self.rules)
 
     def constraint_count(self) -> int:
         return len(self.C_t)
@@ -181,6 +181,9 @@ class SemanticSignature:
             "predicates_total": self.predicate_count(),
             "actions": self.action_count(),
             "rules": self.rule_count(),
+            "query_heads": len(self.rules),
+            "public_views": len(self.views),
+            "source_aliases": len(self.aliases),
             "constraints": self.constraint_count(),
             "effects": len(self.E_t),
             "total_complexity": self.total_complexity(),
@@ -190,19 +193,20 @@ class SemanticSignature:
     def merge(self, delta: SemanticSignature) -> SemanticSignature:
         """合并增量签名 delta 到当前签名（返回新对象，不修改原签名）。"""
         merged = copy.deepcopy(self)
-        merged.S_t.update(delta.S_t)
-        merged.D_t.update(delta.D_t)
-        merged.R_b.update(delta.R_b)
-        merged.R_g.update(delta.R_g)
-        merged.A_t.update(delta.A_t)
+        for field_name in ("S_t", "D_t", "R_b", "R_g", "A_t", "C_t", "aliases", "views"):
+            target = getattr(merged, field_name)
+            for name, value in getattr(delta, field_name).items():
+                if name in target and target[name] != value:
+                    raise ValueError(f"Conflicting definition: {field_name}.{name}")
+                target[name] = copy.deepcopy(value)
         merged.E_t.update(delta.E_t)
-        merged.C_t.update(delta.C_t)
-        merged.rules.extend(delta.rules)
+        merged.rules.extend(copy.deepcopy(delta.rules))
         return merged
 
     # ── 序列化 ──
     def to_dict(self) -> dict:
         return {
+            "schema_version": 2,
             "S_t": self.S_t,
             "D_t": self.D_t,
             "R_b": {k: v.to_dict() for k, v in self.R_b.items()},
@@ -211,6 +215,8 @@ class SemanticSignature:
             "E_t": sorted(self.E_t),
             "C_t": {k: v.to_dict() for k, v in self.C_t.items()},
             "rules": self.rules,
+            "aliases": self.aliases,
+            "views": self.views,
         }
 
     def to_json(self, indent=2) -> str:
@@ -222,6 +228,8 @@ class SemanticSignature:
 
     @classmethod
     def from_dict(cls, d: dict) -> SemanticSignature:
+        if d.get("schema_version", 2) != 2:
+            raise ValueError("Unsupported signature schema. Rebuild the v2 signatures.")
         return cls(
             S_t=d.get("S_t", {}),
             D_t=d.get("D_t", {}),
@@ -231,6 +239,8 @@ class SemanticSignature:
             E_t=set(d.get("E_t", [])),
             C_t={k: Constraint.from_dict(v) for k, v in d.get("C_t", {}).items()},
             rules=d.get("rules", []),
+            aliases=d.get("aliases", {}),
+            views=d.get("views", {}),
         )
 
     @classmethod
@@ -240,48 +250,3 @@ class SemanticSignature:
 
     def predicate_names(self) -> Set[str]:
         return set(self.R_b.keys()) | set(self.R_g.keys())
-
-    def remove_predicate(self, name: str):
-        """移除一个谓词及其在规则/约束/动作中的所有引用。"""
-        self.R_b.pop(name, None)
-        self.R_g.pop(name, None)
-        # 从动作前后件中移除
-        for act in self.A_t.values():
-            act.preconditions = [p for p in act.preconditions if p.name != name]
-            act.effects = [p for p in act.effects if p.name != name]
-        # 从约束中移除
-        to_remove = []
-        for cname, c in self.C_t.items():
-            c.condition = [p for p in c.condition if p.name != name]
-            c.consequence = [p for p in c.consequence if p.name != name]
-            if not c.condition and not c.consequence:
-                to_remove.append(cname)
-        for cname in to_remove:
-            del self.C_t[cname]
-        # 从规则中移除
-        self.rules = [r for r in self.rules if name not in str(r)]
-
-    def remove_entity(self, entity: str):
-        """移除一个对象实例及其相关事实。"""
-        self.D_t.pop(entity, None)
-
-    def replace_predicate(self, old_name: str, new_name: str):
-        """将谓词 old_name 重命名为 new_name（用于同义谓词合并）。"""
-        if old_name in self.R_b:
-            pred = self.R_b.pop(old_name)
-            pred.name = new_name
-            if new_name not in self.R_b:
-                self.R_b[new_name] = pred
-        if old_name in self.R_g:
-            pred = self.R_g.pop(old_name)
-            pred.name = new_name
-            if new_name not in self.R_g:
-                self.R_g[new_name] = pred
-        for act in self.A_t.values():
-            for p in act.preconditions + act.effects:
-                if p.name == old_name:
-                    p.name = new_name
-        for c in self.C_t.values():
-            for p in c.condition + c.consequence:
-                if p.name == old_name:
-                    p.name = new_name

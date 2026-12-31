@@ -1,15 +1,16 @@
 {
+  "schema_version": 2,
   "S_t": {
     "conveyor_belt": "surface",
     "material_frame": "container",
-    "target_box": "container",
-    "logistics_box": "container",
+    "target_box": "storage",
+    "logistics_box": "bin",
     "air_column_film": "tool",
-    "permanent_magnet": "object",
+    "permanent_magnet": "item",
     "medicine_box": "container",
-    "memory_module": "object",
-    "dumbbell": "object",
-    "storage_box_large": "container"
+    "memory_module": "item",
+    "dumbbell": "item",
+    "storage_box_large": "bin"
   },
   "D_t": {},
   "R_b": {
@@ -17,46 +18,46 @@
       "name": "assembled",
       "arity": 2,
       "param_types": [
-        "object",
-        "object"
+        "item",
+        "item"
       ]
     },
     "calibrated": {
       "name": "calibrated",
       "arity": 1,
       "param_types": [
-        "object"
+        "item"
       ]
     },
     "packed": {
       "name": "packed",
       "arity": 1,
       "param_types": [
-        "object"
+        "item"
       ]
     },
     "on_belt": {
       "name": "on_belt",
       "arity": 2,
       "param_types": [
-        "object",
-        "surface"
+        "item",
+        "conveyor_belt"
       ]
     },
     "sorted_into": {
       "name": "sorted_into",
       "arity": 2,
       "param_types": [
-        "object",
-        "container"
+        "item",
+        "target_box"
       ]
     },
     "inserted": {
       "name": "inserted",
       "arity": 2,
       "param_types": [
-        "object",
-        "object"
+        "item",
+        "item"
       ]
     }
   },
@@ -65,10 +66,10 @@
       "name": "aligned",
       "arity": 2,
       "param_types": [
-        "object",
-        "object"
+        "item",
+        "item"
       ],
-      "threshold": 0.9
+      "threshold": 0.8
     }
   },
   "A_t": {
@@ -76,15 +77,15 @@
       "name": "assemble",
       "parameters": [
         {
-          "name": "part",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "base",
-          "type_name": "object"
+          "name": "y",
+          "type_name": "item"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -92,14 +93,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "part"
-          ]
-        },
-        {
-          "name": "calibrated",
-          "args": [
-            "part"
+            "a",
+            "x"
           ]
         }
       ],
@@ -107,8 +102,8 @@
         {
           "name": "assembled",
           "args": [
-            "part",
-            "base"
+            "x",
+            "y"
           ]
         }
       ]
@@ -117,15 +112,15 @@
       "name": "pack",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "box",
-          "type_name": "container"
+          "name": "b",
+          "type_name": "target_box"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -133,8 +128,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -142,63 +137,80 @@
         {
           "name": "packed",
           "args": [
-            "obj"
+            "x"
           ]
         },
         {
           "name": "sorted_into",
           "args": [
-            "obj",
-            "box"
+            "x",
+            "b"
           ]
-        }
-      ]
-    },
-    "transport": {
-      "name": "transport",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
         },
         {
-          "name": "dst",
-          "type_name": "location"
+          "name": "in",
+          "args": [
+            "x",
+            "b"
+          ]
         },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
-      ],
-      "effects": []
+      ]
     },
     "lift_heavy": {
       "name": "lift_heavy",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "agent",
+          "name": "src",
+          "type_name": "surface"
+        },
+        {
+          "name": "a",
           "type_name": "agent"
         }
       ],
       "preconditions": [
         {
+          "name": "on",
+          "args": [
+            "x",
+            "src"
+          ]
+        },
+        {
           "name": "reachable",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "graspable",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
       ],
@@ -206,9 +218,24 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
+        },
+        {
+          "name": "on",
+          "args": [
+            "x",
+            "src"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ],
+          "negated": true
         }
       ]
     }
@@ -217,41 +244,51 @@
   "C_t": {
     "calibrate_before_assemble": {
       "name": "calibrate_before_assemble",
-      "condition": [
+      "actions": [
+        "assemble"
+      ],
+      "requires": [
         {
           "name": "calibrated",
           "args": [
-            "part"
-          ],
-          "negated": true
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_assemble",
-          "args": [
-            "part"
-          ],
-          "negated": true
+            "x"
+          ]
         }
       ]
     },
-    "heavy_two_hand": {
-      "name": "heavy_two_hand",
-      "condition": [
+    "single_hand_limit": {
+      "name": "single_hand_limit",
+      "actions": [
+        "lift_heavy"
+      ],
+      "requires": [
+        {
+          "name": "hot",
+          "args": [
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "blocked",
+          "args": [
+            "x"
+          ],
+          "negated": true
+        },
         {
           "name": "heavy",
           "args": [
-            "obj"
-          ]
-        }
-      ],
-      "consequence": [
+            "x"
+          ],
+          "negated": true
+        },
         {
-          "name": "require_two_hand",
+          "name": "fragile",
           "args": [
-            "obj"
-          ]
+            "x"
+          ],
+          "negated": true
         }
       ]
     }
@@ -259,13 +296,66 @@
   "rules": [
     {
       "name": "assembly_ready",
-      "type": "derivation",
-      "body": "assembly_ready(x) ≡ calibrated(x) ∧ ¬assembled(x, _)"
+      "params": [
+        [
+          "x",
+          "item"
+        ],
+        [
+          "y",
+          "item"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "calibrated",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "assembled",
+          "args": [
+            "x",
+            "y"
+          ],
+          "negated": true
+        }
+      ]
     },
     {
       "name": "logistics_complete",
-      "type": "derivation",
-      "body": "logistics_complete(x) ≡ packed(x) ∧ on_belt(x, belt)"
+      "params": [
+        [
+          "x",
+          "item"
+        ],
+        [
+          "b",
+          "conveyor_belt"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "packed",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "on_belt",
+          "args": [
+            "x",
+            "b"
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "aliases": {
+    "on_belt": "on"
+  },
+  "views": {}
 }

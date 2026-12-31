@@ -1,16 +1,21 @@
 {
+  "schema_version": 2,
   "S_t": {
     "object": null,
-    "container": "object",
+    "item": "object",
+    "storage": "object",
+    "bin": "storage",
+    "hook": "object",
+    "container": "item",
     "surface": "object",
-    "tool": "object",
-    "food": "object",
+    "tool": "item",
+    "food": "item",
     "appliance": "object",
-    "clothing": "object",
-    "document": "object",
+    "clothing": "item",
+    "document": "item",
     "furniture": "object",
-    "location": null,
-    "agent": null,
+    "location": "object",
+    "agent": "object",
     "cup": "container",
     "bowl": "container",
     "plate": "container",
@@ -18,7 +23,7 @@
     "pot": "container",
     "basket": "container",
     "drawer": "container",
-    "fridge": "appliance",
+    "fridge": "container",
     "microwave": "appliance",
     "oven": "appliance",
     "toaster": "appliance",
@@ -38,13 +43,13 @@
     "wardrobe": "furniture",
     "bookshelf": "furniture",
     "curtain": "object",
-    "pillow": "object",
+    "pillow": "item",
     "towel": "clothing",
     "shorts": "clothing",
     "shirt": "clothing",
-    "toy": "object",
-    "flower": "object",
-    "key": "object"
+    "toy": "item",
+    "flower": "item",
+    "key": "item"
   },
   "D_t": {},
   "R_b": {
@@ -52,16 +57,8 @@
       "name": "on",
       "arity": 2,
       "param_types": [
-        "object",
+        "item",
         "surface"
-      ]
-    },
-    "in": {
-      "name": "in",
-      "arity": 2,
-      "param_types": [
-        "object",
-        "container"
       ]
     },
     "holding": {
@@ -69,7 +66,7 @@
       "arity": 2,
       "param_types": [
         "agent",
-        "object"
+        "item"
       ]
     },
     "reachable": {
@@ -80,11 +77,32 @@
         "object"
       ]
     },
+    "hand_free": {
+      "name": "hand_free",
+      "arity": 1,
+      "param_types": [
+        "agent"
+      ]
+    },
     "clear": {
       "name": "clear",
       "arity": 1,
       "param_types": [
         "surface"
+      ]
+    },
+    "graspable": {
+      "name": "graspable",
+      "arity": 1,
+      "param_types": [
+        "item"
+      ]
+    },
+    "blocked": {
+      "name": "blocked",
+      "arity": 1,
+      "param_types": [
+        "item"
       ]
     },
     "open": {
@@ -140,7 +158,7 @@
       "name": "powered_on",
       "arity": 1,
       "param_types": [
-        "appliance"
+        "object"
       ]
     },
     "empty": {
@@ -182,8 +200,23 @@
       "name": "stacked",
       "arity": 2,
       "param_types": [
-        "object",
-        "object"
+        "item",
+        "item"
+      ]
+    },
+    "used_on_stove": {
+      "name": "used_on_stove",
+      "arity": 1,
+      "param_types": [
+        "container"
+      ]
+    },
+    "in": {
+      "name": "in",
+      "arity": 2,
+      "param_types": [
+        "item",
+        "storage"
       ]
     }
   },
@@ -216,7 +249,7 @@
       "name": "heavy",
       "arity": 1,
       "param_types": [
-        "object"
+        "item"
       ],
       "threshold": 0.7
     },
@@ -242,26 +275,43 @@
       "name": "pick",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "agent",
+          "name": "src",
+          "type_name": "surface"
+        },
+        {
+          "name": "a",
           "type_name": "agent"
         }
       ],
       "preconditions": [
         {
-          "name": "reachable",
+          "name": "on",
           "args": [
-            "agent",
-            "obj"
+            "x",
+            "src"
           ]
         },
         {
-          "name": "clear",
+          "name": "reachable",
           "args": [
-            "obj"
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "graspable",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
       ],
@@ -269,15 +319,160 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         },
         {
           "name": "on",
           "args": [
-            "obj",
-            "_src"
+            "x",
+            "src"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ],
+          "negated": true
+        }
+      ]
+    },
+    "grasp": {
+      "name": "grasp",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "item"
+        },
+        {
+          "name": "src",
+          "type_name": "surface"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "on",
+          "args": [
+            "x",
+            "src"
+          ]
+        },
+        {
+          "name": "reachable",
+          "args": [
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "graspable",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "on",
+          "args": [
+            "x",
+            "src"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ],
+          "negated": true
+        }
+      ]
+    },
+    "lift": {
+      "name": "lift",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "item"
+        },
+        {
+          "name": "src",
+          "type_name": "surface"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "on",
+          "args": [
+            "x",
+            "src"
+          ]
+        },
+        {
+          "name": "reachable",
+          "args": [
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "graspable",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "on",
+          "args": [
+            "x",
+            "src"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ],
           "negated": true
         }
@@ -287,15 +482,15 @@
       "name": "place",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
           "name": "dst",
           "type_name": "surface"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -303,8 +498,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -312,17 +507,23 @@
         {
           "name": "on",
           "args": [
-            "obj",
+            "x",
             "dst"
           ]
         },
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ],
           "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ]
         }
       ]
     },
@@ -331,14 +532,14 @@
       "parameters": [
         {
           "name": "src",
-          "type_name": "container"
+          "type_name": "bottle"
         },
         {
           "name": "dst",
-          "type_name": "container"
+          "type_name": "cup"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -346,9 +547,29 @@
         {
           "name": "holding",
           "args": [
-            "agent",
+            "a",
             "src"
           ]
+        },
+        {
+          "name": "empty",
+          "args": [
+            "src"
+          ],
+          "negated": true
+        },
+        {
+          "name": "empty",
+          "args": [
+            "dst"
+          ]
+        },
+        {
+          "name": "full",
+          "args": [
+            "dst"
+          ],
+          "negated": true
         }
       ],
       "effects": [
@@ -361,9 +582,22 @@
         {
           "name": "full",
           "args": [
+            "src"
+          ],
+          "negated": true
+        },
+        {
+          "name": "empty",
+          "args": [
             "dst"
           ],
           "negated": true
+        },
+        {
+          "name": "full",
+          "args": [
+            "dst"
+          ]
         }
       ]
     },
@@ -371,11 +605,11 @@
       "name": "open",
       "parameters": [
         {
-          "name": "obj",
+          "name": "x",
           "type_name": "container"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -383,14 +617,14 @@
         {
           "name": "reachable",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         },
         {
           "name": "closed",
           "args": [
-            "obj"
+            "x"
           ]
         }
       ],
@@ -398,13 +632,13 @@
         {
           "name": "open",
           "args": [
-            "obj"
+            "x"
           ]
         },
         {
           "name": "closed",
           "args": [
-            "obj"
+            "x"
           ],
           "negated": true
         }
@@ -414,11 +648,11 @@
       "name": "close",
       "parameters": [
         {
-          "name": "obj",
+          "name": "x",
           "type_name": "container"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -426,14 +660,14 @@
         {
           "name": "reachable",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         },
         {
           "name": "open",
           "args": [
-            "obj"
+            "x"
           ]
         }
       ],
@@ -441,13 +675,13 @@
         {
           "name": "closed",
           "args": [
-            "obj"
+            "x"
           ]
         },
         {
           "name": "open",
           "args": [
-            "obj"
+            "x"
           ],
           "negated": true
         }
@@ -457,15 +691,15 @@
       "name": "wipe",
       "parameters": [
         {
-          "name": "surface",
+          "name": "s",
           "type_name": "surface"
         },
         {
-          "name": "tool",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "sponge"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -473,14 +707,14 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "tool"
+            "a",
+            "t"
           ]
         },
         {
           "name": "dirty",
           "args": [
-            "surface"
+            "s"
           ]
         }
       ],
@@ -488,104 +722,31 @@
         {
           "name": "clean",
           "args": [
-            "surface"
+            "s"
           ]
         },
         {
           "name": "dirty",
           "args": [
-            "surface"
+            "s"
           ],
           "negated": true
         }
       ]
-    },
-    "push": {
-      "name": "push",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "reachable",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ],
-      "effects": []
-    },
-    "pull": {
-      "name": "pull",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "reachable",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ],
-      "effects": []
-    },
-    "carry": {
-      "name": "carry",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "dst",
-          "type_name": "location"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ],
-      "effects": []
     },
     "handover": {
       "name": "handover",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "src",
+          "name": "a",
           "type_name": "agent"
         },
         {
-          "name": "dst",
+          "name": "b",
           "type_name": "agent"
         }
       ],
@@ -593,8 +754,14 @@
         {
           "name": "holding",
           "args": [
-            "src",
-            "obj"
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "b"
           ]
         }
       ],
@@ -602,47 +769,36 @@
         {
           "name": "holding",
           "args": [
-            "dst",
-            "obj"
+            "b",
+            "x"
           ]
         },
-        {
-          "name": "holding",
-          "args": [
-            "src",
-            "obj"
-          ],
-          "negated": true
-        }
-      ]
-    },
-    "grasp": {
-      "name": "grasp",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
         {
           "name": "reachable",
           "args": [
-            "agent",
-            "obj"
+            "b",
+            "x"
           ]
-        }
-      ],
-      "effects": [
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "b"
+          ],
+          "negated": true
+        },
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
           ]
         }
       ]
@@ -651,11 +807,11 @@
       "name": "release",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -663,8 +819,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -672,212 +828,15 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ],
           "negated": true
-        }
-      ]
-    },
-    "press_button": {
-      "name": "press_button",
-      "parameters": [
-        {
-          "name": "appliance",
-          "type_name": "appliance"
         },
         {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "reachable",
+          "name": "hand_free",
           "args": [
-            "agent",
-            "appliance"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "powered_on",
-          "args": [
-            "appliance"
-          ]
-        }
-      ]
-    },
-    "insert": {
-      "name": "insert",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "dst",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "obj"
-          ],
-          "negated": true
-        }
-      ]
-    },
-    "fold": {
-      "name": "fold",
-      "parameters": [
-        {
-          "name": "item",
-          "type_name": "clothing"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "reachable",
-          "args": [
-            "agent",
-            "item"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "folded",
-          "args": [
-            "item"
-          ]
-        }
-      ]
-    },
-    "hang": {
-      "name": "hang",
-      "parameters": [
-        {
-          "name": "item",
-          "type_name": "object"
-        },
-        {
-          "name": "hook",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "item"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "hung",
-          "args": [
-            "item"
-          ]
-        },
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "item"
-          ],
-          "negated": true
-        }
-      ]
-    },
-    "sweep": {
-      "name": "sweep",
-      "parameters": [
-        {
-          "name": "area",
-          "type_name": "surface"
-        },
-        {
-          "name": "tool",
-          "type_name": "tool"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "tool"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "clean",
-          "args": [
-            "area"
-          ]
-        }
-      ]
-    },
-    "lift": {
-      "name": "lift",
-      "parameters": [
-        {
-          "name": "obj",
-          "type_name": "object"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "reachable",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "obj"
+            "a"
           ]
         }
       ]
@@ -886,11 +845,11 @@
       "name": "drop",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -898,8 +857,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
           ]
         }
       ],
@@ -907,80 +866,230 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "obj"
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "press_button": {
+      "name": "press_button",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "appliance"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "reachable",
+          "args": [
+            "a",
+            "x"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "powered_on",
+          "args": [
+            "x"
+          ]
+        }
+      ]
+    },
+    "insert": {
+      "name": "insert",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "item"
+        },
+        {
+          "name": "dst",
+          "type_name": "bin"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "in",
+          "args": [
+            "x",
+            "dst"
+          ]
+        },
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "fold": {
+      "name": "fold",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "clothing"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "reachable",
+          "args": [
+            "a",
+            "x"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "folded",
+          "args": [
+            "x"
+          ]
+        }
+      ]
+    },
+    "hang": {
+      "name": "hang",
+      "parameters": [
+        {
+          "name": "x",
+          "type_name": "clothing"
+        },
+        {
+          "name": "h",
+          "type_name": "hook"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "hung",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "hand_free",
+          "args": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "sweep": {
+      "name": "sweep",
+      "parameters": [
+        {
+          "name": "s",
+          "type_name": "surface"
+        },
+        {
+          "name": "t",
+          "type_name": "broom"
+        },
+        {
+          "name": "a",
+          "type_name": "agent"
+        }
+      ],
+      "preconditions": [
+        {
+          "name": "holding",
+          "args": [
+            "a",
+            "t"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "clean",
+          "args": [
+            "s"
+          ]
+        },
+        {
+          "name": "dirty",
+          "args": [
+            "s"
           ],
           "negated": true
         }
       ]
     },
-    "stir": {
-      "name": "stir",
-      "parameters": [
-        {
-          "name": "container",
-          "type_name": "container"
-        },
-        {
-          "name": "tool",
-          "type_name": "tool"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "tool"
-          ]
-        }
-      ],
-      "effects": []
-    },
-    "scoop": {
-      "name": "scoop",
-      "parameters": [
-        {
-          "name": "src",
-          "type_name": "container"
-        },
-        {
-          "name": "tool",
-          "type_name": "tool"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "tool"
-          ]
-        }
-      ],
-      "effects": []
-    },
     "iron": {
       "name": "iron",
       "parameters": [
         {
-          "name": "item",
+          "name": "x",
           "type_name": "clothing"
         },
         {
-          "name": "iron",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "iron"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -988,14 +1097,14 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "iron"
+            "a",
+            "t"
           ]
         },
         {
           "name": "powered_on",
           "args": [
-            "iron"
+            "t"
           ]
         }
       ],
@@ -1003,13 +1112,13 @@
         {
           "name": "ironed",
           "args": [
-            "item"
+            "x"
           ]
         },
         {
           "name": "wrinkled",
           "args": [
-            "item"
+            "x"
           ],
           "negated": true
         }
@@ -1019,15 +1128,15 @@
       "name": "vacuum",
       "parameters": [
         {
-          "name": "area",
+          "name": "s",
           "type_name": "surface"
         },
         {
-          "name": "vac",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "vacuum"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -1035,14 +1144,14 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "vac"
+            "a",
+            "t"
           ]
         },
         {
           "name": "powered_on",
           "args": [
-            "vac"
+            "t"
           ]
         }
       ],
@@ -1050,8 +1159,15 @@
         {
           "name": "clean",
           "args": [
-            "area"
+            "s"
           ]
+        },
+        {
+          "name": "dirty",
+          "args": [
+            "s"
+          ],
+          "negated": true
         }
       ]
     },
@@ -1059,15 +1175,15 @@
       "name": "mop",
       "parameters": [
         {
-          "name": "area",
+          "name": "s",
           "type_name": "surface"
         },
         {
-          "name": "mop",
-          "type_name": "tool"
+          "name": "t",
+          "type_name": "mop"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -1075,8 +1191,8 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "mop"
+            "a",
+            "t"
           ]
         }
       ],
@@ -1084,51 +1200,31 @@
         {
           "name": "clean",
           "args": [
-            "area"
+            "s"
           ]
+        },
+        {
+          "name": "dirty",
+          "args": [
+            "s"
+          ],
+          "negated": true
         }
       ]
-    },
-    "peel": {
-      "name": "peel",
-      "parameters": [
-        {
-          "name": "food",
-          "type_name": "food"
-        },
-        {
-          "name": "tool",
-          "type_name": "tool"
-        },
-        {
-          "name": "agent",
-          "type_name": "agent"
-        }
-      ],
-      "preconditions": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "tool"
-          ]
-        }
-      ],
-      "effects": []
     },
     "brush": {
       "name": "brush",
       "parameters": [
         {
-          "name": "obj",
-          "type_name": "object"
+          "name": "x",
+          "type_name": "item"
         },
         {
-          "name": "tool",
+          "name": "t",
           "type_name": "tool"
         },
         {
-          "name": "agent",
+          "name": "a",
           "type_name": "agent"
         }
       ],
@@ -1136,8 +1232,14 @@
         {
           "name": "holding",
           "args": [
-            "agent",
-            "tool"
+            "a",
+            "t"
+          ]
+        },
+        {
+          "name": "dirty",
+          "args": [
+            "x"
           ]
         }
       ],
@@ -1145,8 +1247,15 @@
         {
           "name": "clean",
           "args": [
-            "obj"
+            "x"
           ]
+        },
+        {
+          "name": "dirty",
+          "args": [
+            "x"
+          ],
+          "negated": true
         }
       ]
     }
@@ -1161,62 +1270,39 @@
     "will-spill"
   ],
   "C_t": {
-    "type_consistency": {
-      "name": "type_consistency",
-      "condition": [
-        {
-          "name": "holding",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
+    "safe_pickup": {
+      "name": "safe_pickup",
+      "actions": [
+        "pick",
+        "grasp",
+        "lift"
       ],
-      "consequence": [
-        {
-          "name": "reachable",
-          "args": [
-            "agent",
-            "obj"
-          ]
-        }
-      ]
-    },
-    "safety_hot": {
-      "name": "safety_hot",
-      "condition": [
+      "requires": [
         {
           "name": "hot",
           "args": [
-            "obj"
-          ]
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_bare_grasp",
-          "args": [
-            "obj"
+            "x"
           ],
           "negated": true
-        }
-      ]
-    },
-    "safety_fragile": {
-      "name": "safety_fragile",
-      "condition": [
+        },
+        {
+          "name": "blocked",
+          "args": [
+            "x"
+          ],
+          "negated": true
+        },
+        {
+          "name": "heavy",
+          "args": [
+            "x"
+          ],
+          "negated": true
+        },
         {
           "name": "fragile",
           "args": [
-            "obj"
-          ]
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_force_grasp",
-          "args": [
-            "obj"
+            "x"
           ],
           "negated": true
         }
@@ -1224,19 +1310,14 @@
     },
     "full_no_rotate": {
       "name": "full_no_rotate",
-      "condition": [
+      "actions": [
+        "pour"
+      ],
+      "requires": [
         {
           "name": "full",
           "args": [
-            "container"
-          ]
-        }
-      ],
-      "consequence": [
-        {
-          "name": "allow_rotate",
-          "args": [
-            "container"
+            "src"
           ],
           "negated": true
         }
@@ -1246,23 +1327,96 @@
   "rules": [
     {
       "name": "graspable_derived",
-      "type": "derivation",
-      "body": "graspable(x) ≡ reachable(x) ∧ ¬blocked(x)"
+      "params": [
+        [
+          "a",
+          "agent"
+        ],
+        [
+          "x",
+          "item"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "reachable",
+          "args": [
+            "a",
+            "x"
+          ]
+        },
+        {
+          "name": "blocked",
+          "args": [
+            "x"
+          ],
+          "negated": true
+        }
+      ]
     },
     {
       "name": "safe_to_touch",
-      "type": "derivation",
-      "body": "safe_to_touch(x) ≡ ¬hot(x) ∨ holding_tool(agent)"
+      "params": [
+        [
+          "x",
+          "item"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "hot",
+          "args": [
+            "x"
+          ],
+          "negated": true
+        }
+      ]
     },
     {
       "name": "laundry_ready",
-      "type": "derivation",
-      "body": "laundry_ready(x) ≡ dirty(x) ∧ clothing(x)"
+      "params": [
+        [
+          "x",
+          "clothing"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "dirty",
+          "args": [
+            "x"
+          ]
+        }
+      ]
     },
     {
       "name": "cookware_hot_after_use",
-      "type": "causal",
-      "body": "used_on_stove(x) → hot(x)"
+      "params": [
+        [
+          "x",
+          "container"
+        ]
+      ],
+      "op": "all",
+      "body": [
+        {
+          "name": "used_on_stove",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "name": "hot",
+          "args": [
+            "x"
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "aliases": {},
+  "views": {}
 }

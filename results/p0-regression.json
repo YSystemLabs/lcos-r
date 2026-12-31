@@ -1,0 +1,901 @@
+{
+  "single": {
+    "comparisons": [
+      {
+        "stage": 0,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 10
+        },
+        "active": 55,
+        "views": 0,
+        "query_heads": 4,
+        "query_bodies": 4,
+        "model_bytes": 11802,
+        "domain_bytes": 6129,
+        "bindings": 65,
+        "expanded": 11
+      },
+      {
+        "stage": 0,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 10
+        },
+        "active": 55,
+        "views": 0,
+        "query_heads": 4,
+        "query_bodies": 4,
+        "model_bytes": 11802,
+        "domain_bytes": 6129,
+        "bindings": 65,
+        "expanded": 11
+      },
+      {
+        "stage": 1,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 13
+        },
+        "active": 69,
+        "views": 0,
+        "query_heads": 6,
+        "query_bodies": 6,
+        "model_bytes": 14352,
+        "domain_bytes": 7215,
+        "bindings": 82,
+        "expanded": 14
+      },
+      {
+        "stage": 1,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 13
+        },
+        "active": 67,
+        "views": 2,
+        "query_heads": 6,
+        "query_bodies": 6,
+        "model_bytes": 14276,
+        "domain_bytes": 7215,
+        "bindings": 82,
+        "expanded": 14
+      },
+      {
+        "stage": 2,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 15
+        },
+        "active": 83,
+        "views": 0,
+        "query_heads": 8,
+        "query_bodies": 8,
+        "model_bytes": 17252,
+        "domain_bytes": 8380,
+        "bindings": 113,
+        "expanded": 16
+      },
+      {
+        "stage": 2,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 15
+        },
+        "active": 80,
+        "views": 3,
+        "query_heads": 8,
+        "query_bodies": 8,
+        "model_bytes": 17137,
+        "domain_bytes": 8380,
+        "bindings": 113,
+        "expanded": 16
+      },
+      {
+        "stage": 3,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 18
+        },
+        "active": 101,
+        "views": 0,
+        "query_heads": 10,
+        "query_bodies": 10,
+        "model_bytes": 20031,
+        "domain_bytes": 9601,
+        "bindings": 150,
+        "expanded": 19
+      },
+      {
+        "stage": 3,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 18
+        },
+        "active": 97,
+        "views": 4,
+        "query_heads": 10,
+        "query_bodies": 10,
+        "model_bytes": 19877,
+        "domain_bytes": 9601,
+        "bindings": 150,
+        "expanded": 19
+      },
+      {
+        "stage": 4,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 21
+        },
+        "active": 118,
+        "views": 0,
+        "query_heads": 12,
+        "query_bodies": 12,
+        "model_bytes": 23211,
+        "domain_bytes": 11016,
+        "bindings": 178,
+        "expanded": 22
+      },
+      {
+        "stage": 4,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 21
+        },
+        "active": 112,
+        "views": 6,
+        "query_heads": 12,
+        "query_bodies": 12,
+        "model_bytes": 22985,
+        "domain_bytes": 11016,
+        "bindings": 178,
+        "expanded": 22
+      }
+    ],
+    "shared_s4_cases": [
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(cup_1, table_1, robot)"
+        ],
+        "bindings": 4,
+        "expanded": 1,
+        "name": "pick_cup",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "place(bowl_1, counter_1, robot)"
+        ],
+        "bindings": 11,
+        "expanded": 1,
+        "name": "place_bowl",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "open(fridge_1, robot)"
+        ],
+        "bindings": 6,
+        "expanded": 1,
+        "name": "open_fridge",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "wipe(table_1, sponge_1, robot)"
+        ],
+        "bindings": 12,
+        "expanded": 1,
+        "name": "wipe_table",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "fold(shirt_1, robot)"
+        ],
+        "bindings": 3,
+        "expanded": 1,
+        "name": "fold_shirt",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "close(drawer_1, robot)"
+        ],
+        "bindings": 2,
+        "expanded": 1,
+        "name": "close_drawer",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "hang(towel_1, hook_1, robot)"
+        ],
+        "bindings": 6,
+        "expanded": 1,
+        "name": "hang_towel",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "sweep(floor_1, broom_1, robot)"
+        ],
+        "bindings": 12,
+        "expanded": 1,
+        "name": "sweep_floor",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "press_button(microwave_1, robot)"
+        ],
+        "bindings": 1,
+        "expanded": 1,
+        "name": "press_microwave",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(bottle_1, table_1, robot)",
+          "place(bottle_1, counter_1, robot)"
+        ],
+        "bindings": 32,
+        "expanded": 2,
+        "name": "pick_place_bottle",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "scan(snack_1, scanner_1, robot)"
+        ],
+        "bindings": 17,
+        "expanded": 1,
+        "name": "scan_item",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "bag(fruit_1, bag_1, robot)"
+        ],
+        "bindings": 2,
+        "expanded": 1,
+        "name": "bag_fruit",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "place(snack_1, shelf_1, robot)"
+        ],
+        "bindings": 10,
+        "expanded": 1,
+        "name": "restock_shelf",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "pack(module_1, box_1, robot)"
+        ],
+        "bindings": 5,
+        "expanded": 1,
+        "name": "pack_box",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(dumbbell_1, floor_1, robot)"
+        ],
+        "bindings": 3,
+        "expanded": 1,
+        "name": "lift_dumbbell",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "chop(salad_1, knife_1, robot)"
+        ],
+        "bindings": 7,
+        "expanded": 1,
+        "name": "chop_food",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "knead(dough_1, robot)"
+        ],
+        "bindings": 5,
+        "expanded": 1,
+        "name": "knead_dough",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "serve(noodle_1, tray_1, robot)"
+        ],
+        "bindings": 12,
+        "expanded": 1,
+        "name": "serve_food",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "stamp_doc(form_1, stamp_1, robot)"
+        ],
+        "bindings": 15,
+        "expanded": 1,
+        "name": "stamp_form",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "shred(form_1, shredder_1, robot)"
+        ],
+        "bindings": 7,
+        "expanded": 1,
+        "name": "shred_doc",
+        "plan_length": 1
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "print_doc(form_1, printer_1, robot)"
+        ],
+        "bindings": 6,
+        "expanded": 1,
+        "name": "print_doc",
+        "plan_length": 1
+      }
+    ]
+  },
+  "cross": {
+    "comparisons": [
+      {
+        "stage": 2,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 3
+        },
+        "active": 83,
+        "views": 0,
+        "query_heads": 8,
+        "query_bodies": 8,
+        "model_bytes": 17252,
+        "domain_bytes": 8380,
+        "bindings": 85,
+        "expanded": 6
+      },
+      {
+        "stage": 2,
+        "system": "Expand-Only",
+        "budget": "relaxed",
+        "outcomes": {
+          "verified": 3
+        },
+        "active": 83,
+        "views": 0,
+        "query_heads": 8,
+        "query_bodies": 8,
+        "model_bytes": 17252,
+        "domain_bytes": 8380,
+        "bindings": 85,
+        "expanded": 6
+      },
+      {
+        "stage": 2,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 3
+        },
+        "active": 80,
+        "views": 3,
+        "query_heads": 8,
+        "query_bodies": 8,
+        "model_bytes": 17137,
+        "domain_bytes": 8380,
+        "bindings": 85,
+        "expanded": 6
+      },
+      {
+        "stage": 2,
+        "system": "Expand+Rewrite",
+        "budget": "relaxed",
+        "outcomes": {
+          "verified": 3
+        },
+        "active": 80,
+        "views": 3,
+        "query_heads": 8,
+        "query_bodies": 8,
+        "model_bytes": 17137,
+        "domain_bytes": 8380,
+        "bindings": 85,
+        "expanded": 6
+      },
+      {
+        "stage": 3,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 16,
+          "unsolvable": 4
+        },
+        "active": 101,
+        "views": 0,
+        "query_heads": 10,
+        "query_bodies": 10,
+        "model_bytes": 20031,
+        "domain_bytes": 9601,
+        "bindings": 2192,
+        "expanded": 101
+      },
+      {
+        "stage": 3,
+        "system": "Expand-Only",
+        "budget": "relaxed",
+        "outcomes": {
+          "verified": 16,
+          "unsolvable": 4
+        },
+        "active": 101,
+        "views": 0,
+        "query_heads": 10,
+        "query_bodies": 10,
+        "model_bytes": 20031,
+        "domain_bytes": 9601,
+        "bindings": 2192,
+        "expanded": 101
+      },
+      {
+        "stage": 3,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 16,
+          "unsolvable": 4
+        },
+        "active": 97,
+        "views": 4,
+        "query_heads": 10,
+        "query_bodies": 10,
+        "model_bytes": 19877,
+        "domain_bytes": 9601,
+        "bindings": 2192,
+        "expanded": 101
+      },
+      {
+        "stage": 3,
+        "system": "Expand+Rewrite",
+        "budget": "relaxed",
+        "outcomes": {
+          "verified": 16,
+          "unsolvable": 4
+        },
+        "active": 97,
+        "views": 4,
+        "query_heads": 10,
+        "query_bodies": 10,
+        "model_bytes": 19877,
+        "domain_bytes": 9601,
+        "bindings": 2192,
+        "expanded": 101
+      },
+      {
+        "stage": 4,
+        "system": "Expand-Only",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 23,
+          "unsolvable": 7
+        },
+        "active": 118,
+        "views": 0,
+        "query_heads": 12,
+        "query_bodies": 12,
+        "model_bytes": 23211,
+        "domain_bytes": 11016,
+        "bindings": 3496,
+        "expanded": 160
+      },
+      {
+        "stage": 4,
+        "system": "Expand-Only",
+        "budget": "relaxed",
+        "outcomes": {
+          "verified": 23,
+          "unsolvable": 7
+        },
+        "active": 118,
+        "views": 0,
+        "query_heads": 12,
+        "query_bodies": 12,
+        "model_bytes": 23211,
+        "domain_bytes": 11016,
+        "bindings": 3496,
+        "expanded": 160
+      },
+      {
+        "stage": 4,
+        "system": "Expand+Rewrite",
+        "budget": "standard",
+        "outcomes": {
+          "verified": 23,
+          "unsolvable": 7
+        },
+        "active": 112,
+        "views": 6,
+        "query_heads": 12,
+        "query_bodies": 12,
+        "model_bytes": 22985,
+        "domain_bytes": 11016,
+        "bindings": 3496,
+        "expanded": 160
+      },
+      {
+        "stage": 4,
+        "system": "Expand+Rewrite",
+        "budget": "relaxed",
+        "outcomes": {
+          "verified": 23,
+          "unsolvable": 7
+        },
+        "active": 112,
+        "views": 6,
+        "query_heads": 12,
+        "query_bodies": 12,
+        "model_bytes": 22985,
+        "domain_bytes": 11016,
+        "bindings": 3496,
+        "expanded": 160
+      }
+    ],
+    "shared_s4_cases": [
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(salad_1, counter_1, robot)",
+          "place(salad_1, tray_1, robot)",
+          "serve(salad_1, tray_1, robot)"
+        ],
+        "bindings": 102,
+        "expanded": 6,
+        "name": "xd_serve_salad",
+        "plan_length": 3
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(fruit_1, shelf_1, robot)",
+          "place(fruit_1, tray_1, robot)",
+          "serve(fruit_1, tray_1, robot)"
+        ],
+        "bindings": 108,
+        "expanded": 6,
+        "name": "xd_serve_fruit",
+        "plan_length": 3
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(noodle_1, table_1, robot)",
+          "place(noodle_1, tray_1, robot)",
+          "serve(noodle_1, tray_1, robot)"
+        ],
+        "bindings": 102,
+        "expanded": 6,
+        "name": "xd_serve_noodle",
+        "plan_length": 3
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(dough_1, counter_1, robot)",
+          "place(dough_1, tray_1, robot)",
+          "serve(dough_1, tray_1, robot)"
+        ],
+        "bindings": 102,
+        "expanded": 6,
+        "name": "xd_serve_dough",
+        "plan_length": 3
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(pen_1, table_1, robot)",
+          "place(pen_1, desk_1, robot)"
+        ],
+        "bindings": 30,
+        "expanded": 2,
+        "name": "xd_pen_to_desk",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(form_1, shelf_1, robot)",
+          "place(form_1, desk_1, robot)"
+        ],
+        "bindings": 29,
+        "expanded": 2,
+        "name": "xd_form_to_desk",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(module_1, belt_1, robot)",
+          "place(module_1, desk_1, robot)"
+        ],
+        "bindings": 29,
+        "expanded": 2,
+        "name": "xd_module_to_desk",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(bottle_1, table_1, robot)",
+          "place(bottle_1, belt_1, robot)"
+        ],
+        "bindings": 32,
+        "expanded": 2,
+        "name": "xd_item_to_belt",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(snack_1, shelf_1, robot)",
+          "place(snack_1, belt_1, robot)"
+        ],
+        "bindings": 31,
+        "expanded": 2,
+        "name": "xd_snack_to_belt",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(cup_1, table_1, robot)",
+          "place(cup_1, tray_1, robot)"
+        ],
+        "bindings": 33,
+        "expanded": 2,
+        "name": "xd_cup_to_tray",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(fruit_1, shelf_1, robot)",
+          "place(fruit_1, tray_1, robot)"
+        ],
+        "bindings": 33,
+        "expanded": 2,
+        "name": "xd_fruit_to_tray",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(salad_1, counter_1, robot)",
+          "place(salad_1, tray_1, robot)",
+          "serve(salad_1, tray_1, robot)"
+        ],
+        "bindings": 570,
+        "expanded": 10,
+        "name": "xd_serve_crowded",
+        "plan_length": 3
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(pen_1, table_1, robot)",
+          "place(pen_1, desk_1, robot)"
+        ],
+        "bindings": 167,
+        "expanded": 3,
+        "name": "xd_desk_crowded",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(dumbbell_1, floor_1, robot)",
+          "place(dumbbell_1, desk_1, robot)"
+        ],
+        "bindings": 28,
+        "expanded": 2,
+        "name": "xd_lift_to_desk",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(module_1, table_1, robot)",
+          "place(module_1, belt_1, robot)"
+        ],
+        "bindings": 30,
+        "expanded": 2,
+        "name": "xd_belt_crowded",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(fruit_1, shelf_1, robot)",
+          "place(fruit_1, tray_1, robot)"
+        ],
+        "bindings": 68,
+        "expanded": 2,
+        "name": "xd_tray_crowded",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "fold(shirt_1, robot)",
+          "grasp(shirt_1, table_1, robot)",
+          "place(shirt_1, tray_1, robot)"
+        ],
+        "bindings": 63,
+        "expanded": 4,
+        "name": "xd_fold_to_tray",
+        "plan_length": 3
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(module_1, counter_1, robot)",
+          "place(module_1, tray_1, robot)"
+        ],
+        "bindings": 29,
+        "expanded": 2,
+        "name": "xd_triple_chain",
+        "plan_length": 2
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 144,
+        "expanded": 12,
+        "name": "xd_shelf_serve_fruit",
+        "plan_length": null
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 144,
+        "expanded": 12,
+        "name": "xd_shelf_serve_snack",
+        "plan_length": null
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 66,
+        "expanded": 6,
+        "name": "xd_desk_serve_salad",
+        "plan_length": null
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 66,
+        "expanded": 6,
+        "name": "xd_desk_serve_dough",
+        "plan_length": null
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 66,
+        "expanded": 6,
+        "name": "xd_belt_serve_noodle",
+        "plan_length": null
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 66,
+        "expanded": 6,
+        "name": "xd_belt_serve_fruit",
+        "plan_length": null
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(fruit_1, shelf_1, robot)",
+          "place(fruit_1, tray_1, robot)",
+          "serve(fruit_1, tray_1, robot)"
+        ],
+        "bindings": 341,
+        "expanded": 9,
+        "name": "xd_shelf_serve_crowded",
+        "plan_length": 3
+      },
+      {
+        "status": "unsolvable",
+        "plan": [],
+        "bindings": 768,
+        "expanded": 32,
+        "name": "xd_desk_serve_crowded",
+        "plan_length": null
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(form_1, shelf_1, robot)",
+          "place(form_1, desk_1, robot)"
+        ],
+        "bindings": 61,
+        "expanded": 2,
+        "name": "xd_shelf_to_desk_crowded",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(module_1, belt_1, robot)",
+          "place(module_1, desk_1, robot)"
+        ],
+        "bindings": 60,
+        "expanded": 2,
+        "name": "xd_belt_to_desk_crowded",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(fruit_1, shelf_1, robot)",
+          "place(fruit_1, tray_1, robot)"
+        ],
+        "bindings": 68,
+        "expanded": 2,
+        "name": "xd_shelf_to_tray_crowded",
+        "plan_length": 2
+      },
+      {
+        "status": "verified",
+        "plan": [
+          "grasp(module_1, belt_1, robot)",
+          "place(module_1, tray_1, robot)"
+        ],
+        "bindings": 60,
+        "expanded": 2,
+        "name": "xd_belt_to_tray_crowded",
+        "plan_length": 2
+      }
+    ]
+  }
+}

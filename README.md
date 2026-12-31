@@ -1,136 +1,57 @@
-# LCOS-R: 参考语义驱动的机器人语义重写框架
+# LCOS-R · 参考语义驱动的机器人语义重写
 
-> **核心 thesis**: 开放环境中的持续扩展，不仅依赖新语义的准入，更依赖新语义进入后对内部表示进行语义保持重写——否则就是规则堆积，而不是结构升级。
+**P0 结论**　给定五域符号模型，系统能把显式定义编译为带类型限制的视图，保留查询接口，按源模型独立回放计划，在检验失败时回滚。现有样例中，两组导出的规划问题相同，搜索工作量也相同。重写是否带来额外的系统级收益，仍待检验。
 
-## 项目简介
+[设计与验收记录](docs/P0.md) · [逐项结果](results/p0-regression.json) · [有限世界规格](tests/test_world.py) · [重写引擎](src/rewrite/engine.py)
 
-LCOS-R（Local Compiled Open Semantics — Rewrite）是一个最小参考语义驱动的机器人语义编译框架。它从有限可执行测试诱导意义，通过三阶段重写 pass（谓词消除 → 规则折叠 → 对象裁剪）在扩展后自动压缩内部表示，同时保持语义等价。
+## 一条先前会误判的计划
 
-本仓库包含框架实现、实验代码和两阶段验证实验的完整结果。
+沙拉已准备好，放在台面上。只有托盘允许上菜。旧计划直接在台面上调用 `serve`，现在会因参数类型错误而被拒绝。存在托盘时，新计划为
 
-## 实验结果摘要
-
-### 一阶段：复杂度抑制
-
-5 域渐进扩展 × 4 组系统 × 30 任务/域：
-
-| 指标 | Expand-Only | Expand+Rewrite | p 值 |
-|------|-------------|----------------|------|
-| S4 总复杂度 | 125 | 115 | 0.0248 |
-| Cohen's d | — | 2.42（极大效应量） | — |
-| 可规划率 | 100% | 100% | — |
-
-### 二阶段：跨域可规划性保护
-
-30 个跨域组合任务，覆盖当前已实现的 A/B/C 三类跨域失败模式：
-
-| 指标 | Expand-Only | Expand+Rewrite | p 值 |
-|------|-------------|----------------|------|
-| S4 relaxed 可规划率 | **0% (0/30)** | **100% (30/30)** | 1.86×10⁻⁹ |
-| S4 standard 可规划率 | **0% (0/30)** | 77% (23/30) | — |
-| 中位 BFS 节点 | 200,001（全超限） | 40,051 | — |
-
-## 项目结构
-
-```
-lcos-r/
-├── tech-note-0v1.md              # 技术文档（术语、claim、形式化、实验）
-├── src/
-│   ├── core/                     # 核心数据结构与工具
-│   │   ├── __init__.py           #   SemanticSignature, Predicate, ActionTemplate
-│   │   ├── pddl_generator.py     #   PDDL 生成 + 纯 Python BFS planner
-│   │   ├── test_suite.py         #   分层验证测试 (T0/T1/T2)
-│   │   └── config.py             #   SystemConfig 数据结构
-│   ├── rewrite/                  # 三阶段重写引擎
-│   │   ├── engine.py             #   主引擎：3-pass 序列 + 回滚
-│   │   ├── pass1_predicate_elimination.py  # Pass 1: 同义谓词消除
-│   │   ├── pass2_rule_folding.py           # Pass 2: 同构规则折叠
-│   │   └── pass3_object_pruning.py         # Pass 3: 无关类型裁剪
-│   └── experiment/               # 实验框架
-│       ├── systems.py            #   4 组系统 + 任务模板 + 跨域任务
-│       └── metrics.py            #   指标收集（复杂度/规划/验证）
-├── scripts/
-│   ├── extract_signatures.py     # 从 AgiBot World 提取语义签名
-│   ├── build_signatures.py       # 构建 5 域签名 JSON
-│   ├── run_experiment.py         # 一阶段实验运行器
-│   ├── run_phase2.py             # 二阶段实验运行器
-│   ├── analyze_results.py        # 一阶段分析（Fig 1-6 + 统计）
-│   ├── analyze_phase2.py         # 二阶段分析（Fig 7-9 + McNemar）
-│   └── test_pddl.py             # PDDL 生成与求解验证
-├── data/
-│   ├── signatures/               # 5 域语义签名（domestic + 4 deltas）
-│   ├── pddl_test/                # PDDL 测试用例
-│   └── agibot-world/             # AgiBot World 任务数据
-└── results/
-    ├── phase1_analysis.md        # 一阶段分析报告
-    ├── phase2_analysis.md        # 二阶段分析报告
-    ├── figures/                  # 9 张实验图表 (fig1-fig9)
-    ├── raw/                      # 一阶段原始结果
-    └── phase2/                   # 二阶段原始结果 + 统计检验
+```text
+grasp(salad_1, counter_1, robot)
+place(salad_1, tray_1, robot)
+serve(salad_1, tray_1, robot)
 ```
 
-## 快速开始
+抓取从台面删除旧位置，放置后释放手。缺少托盘，或者缺少 `cooked` 且没有烹饪动作时，当前有限模型下无解。
 
-### 环境
+## 回归结果
 
-- Python 3.10+
-- numpy, matplotlib
+导出时解释定义的 Expand-Only 与预先重写的 Expand+Rewrite 使用同一份知识、外部任务和搜索预算。S4 包含家居、零售、工业、餐饮、办公。每个任务模板在每个条件下运行一次。
 
-无需外部 PDDL 求解器，框架内置纯 Python BFS planner。
+| S4 指标 | Expand-Only | Expand+Rewrite |
+|---|---:|---:|
+| 单域回放通过 | 21/21 | 21/21 |
+| 跨域回放通过 | 23/30 | 23/30 |
+| 跨域确认无解且符合预期 | 7/30 | 7/30 |
+| 跨域动作绑定检查次数 | 3,496 | 3,496 |
+| 跨域展开状态数 | 160 | 160 |
+| 活跃定义计数 | 118 | 112 |
+| 另存的公开视图 | 0 | 6 |
+| PDDL 域文件字节数 | 11,016 | 11,016 |
 
-### 运行实验
+活跃定义只计谓词、动作、约束和独立规则体。6 个视图仍占用空间。Pass 2 在这批数据中保留了全部 12 个规则头及 12 个规则体。Pass 3 暂停。标准与宽松预算的跨域结果一致。这里仅统计正式搜索，包含回放与重写的端到端收益未评估。
+
+## 复现
+
+核心流程使用 Python 3.10+ 标准库。在仓库根目录运行
 
 ```bash
-# 一阶段：5 域渐进扩展实验
-python3 scripts/run_experiment.py
-
-# 二阶段：跨域组合任务实验
-python3 scripts/run_phase2.py
-
-# 生成分析报告与图表
-python3 scripts/analyze_results.py
-python3 scripts/analyze_phase2.py
+python3 scripts/build_signatures.py
+python3 -m unittest discover -v
+python3 scripts/p0_report.py
 ```
 
-### 验证 PDDL 生成
+- `scripts/p0_report.py` 重跑两个回归集并刷新 `results/p0-regression.json`。逐次计划、耗时和可恢复的模型快照位于忽略提交的 `results/v2/`。
+- `scripts/run_experiment.py` 和 `scripts/run_phase2.py` 分别运行单域和跨域回归。`scripts/analyze_results.py` 和 `scripts/analyze_phase2.py` 打印对应汇总。
+- `scripts/test_pddl.py` 导出 10 个家居问题并回放。另装 Pyperplan 后，可用 `scripts/check_pddl_external.py` 检查外部解析兼容性。
+- 业务入口为 `Reference.capture(source, task)` 与 `plan_checked(reference, candidate)`。原始 BFS 的 `solved` 只表示找到了候选计划。
 
-```bash
-python3 scripts/test_pddl.py
-```
+## 研究边界和历史
 
-## 数据来源
+这是人工构造的有限、离散、单手机器人任务集，分类参考 [AgiBot World](https://huggingface.co/agibot-world)。构建过程直接读取代码中的声明。未从机器人轨迹自动学习语义，未进行物理执行。
 
-语义签名从 [AgiBot World](https://huggingface.co/agibot-world) Task Catalog 提取，涵盖 5 个领域：
-
-| 领域 | 类型 | 示例对象 |
-|------|------|---------|
-| domestic（家居） | 基础域 | cup, table, fridge, sponge |
-| retail（零售） | +delta | shelf, barcode\_scanner, plastic\_bag |
-| industrial（工业） | +delta | conveyor\_belt, memory\_module, target\_box |
-| restaurant（餐饮） | +delta | tray, knife, dough, noodle |
-| office（办公） | +delta | stamp, shredder, printer, whiteboard |
-
-## 验证边界
-
-当前实验验证了核心 thesis 的**必要条件**，但非充分验证：
-
-- ✅ 纯扩展导致复杂度线性增长（112%），rewrite 显著抑制（p=0.0248）
-- ✅ 当前 30 个跨域 A/B/C 任务下纯扩展可规划率退化至 0%，rewrite 恢复至 100%（p=1.86×10⁻⁹）
-- ✅ 自动 rewrite 与人工优化效果一致
-- ⚠️ 跨域任务为反向设计，不代表自然任务分布
-- ⚠️ Type B 当前是动作前置条件接续失败，不是显式约束冲突
-- ⚠️ Type C 当前是高干扰单目标压力任务，不是真正的多目标深链
-- ⚠️ 5 域 / 125 复杂度规模有限，更大规模可扩展性未知
-- ⚠️ 实验在 PDDL 符号层，未涉及物理执行
-
-## 文档
-
-- [tech-note-0v1.md](tech-note-0v1.md) — 技术文档（术语、形式化定义、实验设计）
-- [results/phase1_analysis.md](results/phase1_analysis.md) — 一阶段实验分析报告
-- [results/phase2_analysis.md](results/phase2_analysis.md) — 二阶段实验分析报告
-- [ROADMAP-phase1.md](ROADMAP-phase1.md) — 一阶段路线图（已完成）
-- [ROADMAP-phase2.md](ROADMAP-phase2.md) — 二阶段路线图（已完成）
-
-## License
+[旧技术笔记](tech-note-0v1.md)、[一阶段报告](results/phase1_analysis.md)、[二阶段报告](results/phase2_analysis.md)、`data/manual_opt/` 和 `data/pddl_test/` 保留供追溯。旧版有类型错配、未执行的约束和不安全的删除。初始事实、动作签名和两组共享的领域知识均已调整，旧版的成功率与显著性估计不用于当前结论。旧脚本和图表可从[原提交](https://github.com/YSystemLabs/lcos-r/tree/4c54d883d6c47dbba5242b02656caefbc2b42769)复现。
 
 Research prototype. Not for production use.
