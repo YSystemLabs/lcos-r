@@ -16,6 +16,15 @@ def plan_checked(reference: Reference, candidate, *, verification_limit=200000, 
         problem = generate_problem(candidate, task["name"], "lcos-r", task["objects"],
                                    task["init"], task["goal"])
         result = search(domain, problem, **budgets)
+        result = verify_result(reference, result, verification_limit)
+    except (KeyError, ValueError, TypeError, IndexError) as exc:
+        result = replace(result, status="invalid", reason=str(exc))
+    return replace(result, elapsed_ms=(perf_counter() - start) * 1000)
+
+
+def verify_result(reference, result, verification_limit=200000):
+    """Common acceptance gate for both raw and prepared planning paths."""
+    try:
         if result.status == "solved":
             reference.interpreter().replay(result.plan)
             result = replace(result, status="verified")
@@ -26,6 +35,4 @@ def plan_checked(reference: Reference, candidate, *, verification_limit=200000, 
             result = replace(result, status=verdict)
     except ReplayError as exc:
         result = replace(result, status="rejected", reason=str(exc))
-    except (KeyError, ValueError, TypeError, IndexError) as exc:
-        result = replace(result, status="invalid", reason=str(exc))
-    return replace(result, elapsed_ms=(perf_counter() - start) * 1000)
+    return result

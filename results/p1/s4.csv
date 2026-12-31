@@ -1,0 +1,72 @@
+name,split,status,steps,mapping_bindings,mapping_expanded,mapping_generated,mapping_kept,demand_bindings,demand_expanded,demand_generated,demand_kept,global_bindings,global_expanded,global_generated,global_kept,slice_bindings,slice_expanded,slice_generated,slice_kept,full_plan,full_bindings,full_expanded,full_generated,full_kept
+pick_cup,p0,verified,1,4,1,12,12,2,1,9,9,2,1,9,9,2,1,9,9,"grasp(cup_1, table_1, robot)",2,1,9,9
+place_bowl,p0,verified,1,11,1,12,12,4,1,9,5,4,1,9,5,4,1,9,5,"place(bowl_1, counter_1, robot)",4,1,9,5
+open_fridge,p0,verified,1,6,1,7,7,5,1,6,6,5,1,6,6,5,1,6,6,"open(fridge_1, robot)",5,1,6,6
+wipe_table,p0,verified,1,12,1,12,12,7,1,11,7,7,1,11,7,6,1,11,6,"wipe(table_1, sponge_1, robot)",6,1,11,6
+fold_shirt,p0,verified,1,3,1,6,6,2,1,5,5,2,1,5,5,2,1,5,5,"fold(shirt_1, robot)",2,1,5,5
+close_drawer,p0,verified,1,2,1,7,7,1,1,6,6,1,1,6,6,1,1,6,6,"close(drawer_1, robot)",1,1,6,6
+hang_towel,p0,verified,1,6,1,7,7,4,1,5,5,4,1,5,5,4,1,5,5,"hang(towel_1, hook_1, robot)",4,1,5,5
+sweep_floor,p0,verified,1,12,1,12,12,7,1,11,7,7,1,11,7,6,1,11,6,"sweep(floor_1, broom_1, robot)",6,1,11,6
+press_microwave,p0,verified,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,"press_button(microwave_1, robot)",1,1,1,1
+pick_place_bottle,p0,verified,2,32,2,17,17,26,2,14,14,26,2,14,14,26,2,14,14,"grasp(bottle_1, table_1, robot) | place(bottle_1, counter_1, robot)",26,2,14,14
+scan_item,p0,verified,1,17,1,17,17,10,1,10,10,10,1,10,10,9,1,10,9,"scan(snack_1, scanner_1, robot)",9,1,10,9
+bag_fruit,p0,verified,1,2,1,7,7,1,1,5,5,1,1,5,5,1,1,5,5,"bag(fruit_1, bag_1, robot)",1,1,5,5
+restock_shelf,p0,verified,1,10,1,12,12,4,1,10,6,4,1,10,6,4,1,10,6,"place(snack_1, shelf_1, robot)",4,1,10,6
+pack_box,p0,verified,1,5,1,6,6,4,1,5,5,4,1,5,5,4,1,5,5,"pack(module_1, box_1, robot)",4,1,5,5
+lift_dumbbell,p0,verified,1,3,1,10,10,2,1,9,9,2,1,9,9,2,1,9,9,"grasp(dumbbell_1, floor_1, robot)",2,1,9,9
+chop_food,p0,verified,1,7,1,17,17,1,1,10,10,1,1,10,10,1,1,10,10,"chop(salad_1, knife_1, robot)",1,1,10,10
+knead_dough,p0,verified,1,5,1,6,6,4,1,5,5,4,1,5,5,4,1,5,5,"knead(dough_1, robot)",4,1,5,5
+serve_food,p0,verified,1,12,1,12,12,6,1,10,6,6,1,10,6,6,1,10,6,"serve(noodle_1, tray_1, robot)",6,1,10,6
+stamp_form,p0,verified,1,15,1,15,15,9,1,9,9,9,1,9,9,9,1,9,9,"stamp_doc(form_1, stamp_1, robot)",9,1,9,9
+shred_doc,p0,verified,1,7,1,7,7,6,1,6,6,6,1,6,6,2,1,6,2,"shred(form_1, shredder_1, robot)",2,1,6,2
+print_doc,p0,verified,1,6,1,7,7,5,1,6,6,5,1,6,6,2,1,6,2,"print_doc(form_1, printer_1, robot)",2,1,6,2
+xd_serve_salad,p0,verified,3,102,6,17,17,60,4,15,15,60,4,15,15,60,4,15,15,"grasp(salad_1, counter_1, robot) | place(salad_1, tray_1, robot) | serve(salad_1, tray_1, robot)",60,4,15,15
+xd_serve_fruit,p0,verified,3,108,6,18,18,64,4,16,16,64,4,16,16,64,4,16,16,"grasp(fruit_1, shelf_1, robot) | place(fruit_1, tray_1, robot) | serve(fruit_1, tray_1, robot)",64,4,16,16
+xd_serve_noodle,p0,verified,3,102,6,17,17,60,4,15,15,60,4,15,15,60,4,15,15,"grasp(noodle_1, table_1, robot) | place(noodle_1, tray_1, robot) | serve(noodle_1, tray_1, robot)",60,4,15,15
+xd_serve_dough,p0,verified,3,102,6,17,17,60,4,15,15,60,4,15,15,60,4,15,15,"grasp(dough_1, counter_1, robot) | place(dough_1, tray_1, robot) | serve(dough_1, tray_1, robot)",60,4,15,15
+xd_pen_to_desk,p0,verified,2,30,2,16,16,26,2,14,14,26,2,14,14,26,2,14,14,"grasp(pen_1, table_1, robot) | place(pen_1, desk_1, robot)",26,2,14,14
+xd_form_to_desk,p0,verified,2,29,2,16,16,27,2,15,15,27,2,15,15,27,2,15,15,"grasp(form_1, shelf_1, robot) | place(form_1, desk_1, robot)",27,2,15,15
+xd_module_to_desk,p0,verified,2,29,2,15,15,27,2,14,14,27,2,14,14,27,2,14,14,"grasp(module_1, belt_1, robot) | place(module_1, desk_1, robot)",27,2,14,14
+xd_item_to_belt,p0,verified,2,32,2,17,17,26,2,14,14,26,2,14,14,26,2,14,14,"grasp(bottle_1, table_1, robot) | place(bottle_1, belt_1, robot)",26,2,14,14
+xd_snack_to_belt,p0,verified,2,31,2,17,17,27,2,15,15,27,2,15,15,27,2,15,15,"grasp(snack_1, shelf_1, robot) | place(snack_1, belt_1, robot)",27,2,15,15
+xd_cup_to_tray,p0,verified,2,33,2,17,17,27,2,14,14,27,2,14,14,27,2,14,14,"grasp(cup_1, table_1, robot) | place(cup_1, tray_1, robot)",27,2,14,14
+xd_fruit_to_tray,p0,verified,2,33,2,18,18,28,2,15,15,28,2,15,15,28,2,15,15,"grasp(fruit_1, shelf_1, robot) | place(fruit_1, tray_1, robot)",28,2,15,15
+xd_serve_crowded,p0,verified,3,570,10,57,57,245,7,43,35,245,7,43,35,245,7,43,35,"grasp(salad_1, counter_1, robot) | place(salad_1, tray_1, robot) | serve(salad_1, tray_1, robot)",245,7,43,35
+xd_desk_crowded,p0,verified,2,167,3,58,58,96,3,42,34,96,3,42,34,96,3,42,34,"grasp(pen_1, table_1, robot) | place(pen_1, desk_1, robot)",96,3,42,34
+xd_lift_to_desk,p0,verified,2,28,2,15,15,26,2,14,14,26,2,14,14,26,2,14,14,"grasp(dumbbell_1, floor_1, robot) | place(dumbbell_1, desk_1, robot)",26,2,14,14
+xd_belt_crowded,p0,verified,2,30,2,16,16,28,2,15,15,28,2,15,15,28,2,15,15,"grasp(module_1, table_1, robot) | place(module_1, belt_1, robot)",28,2,15,15
+xd_tray_crowded,p0,verified,2,68,2,38,38,54,2,30,30,54,2,30,30,54,2,30,30,"grasp(fruit_1, shelf_1, robot) | place(fruit_1, tray_1, robot)",54,2,30,30
+xd_fold_to_tray,p0,verified,3,63,4,16,16,59,4,15,15,59,4,15,15,59,4,15,15,"fold(shirt_1, robot) | grasp(shirt_1, table_1, robot) | place(shirt_1, tray_1, robot)",59,4,15,15
+xd_triple_chain,p0,verified,2,29,2,15,15,27,2,14,14,27,2,14,14,27,2,14,14,"grasp(module_1, counter_1, robot) | place(module_1, tray_1, robot)",27,2,14,14
+xd_shelf_serve_fruit,p0,unsolvable,,144,12,12,12,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_shelf_serve_snack,p0,unsolvable,,144,12,12,12,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_desk_serve_salad,p0,unsolvable,,66,6,11,11,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_desk_serve_dough,p0,unsolvable,,66,6,11,11,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_belt_serve_noodle,p0,unsolvable,,66,6,11,11,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_belt_serve_fruit,p0,unsolvable,,66,6,11,11,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_shelf_serve_crowded,p0,verified,3,341,9,38,38,155,5,32,31,155,5,32,31,155,5,32,31,"grasp(fruit_1, shelf_1, robot) | place(fruit_1, tray_1, robot) | serve(fruit_1, tray_1, robot)",155,5,32,31
+xd_desk_serve_crowded,p0,unsolvable,,768,32,24,24,0,1,0,0,0,1,0,0,0,1,0,0,,0,1,0,0
+xd_shelf_to_desk_crowded,p0,verified,2,61,2,34,34,53,2,30,30,53,2,30,30,53,2,30,30,"grasp(form_1, shelf_1, robot) | place(form_1, desk_1, robot)",53,2,30,30
+xd_belt_to_desk_crowded,p0,verified,2,60,2,32,32,52,2,28,28,52,2,28,28,52,2,28,28,"grasp(module_1, belt_1, robot) | place(module_1, desk_1, robot)",52,2,28,28
+xd_shelf_to_tray_crowded,p0,verified,2,68,2,38,38,54,2,30,30,54,2,30,30,54,2,30,30,"grasp(fruit_1, shelf_1, robot) | place(fruit_1, tray_1, robot)",54,2,30,30
+xd_belt_to_tray_crowded,p0,verified,2,60,2,32,32,52,2,28,28,52,2,28,28,52,2,28,28,"grasp(module_1, belt_1, robot) | place(module_1, tray_1, robot)",52,2,28,28
+checkout_chain,new,verified,4,1432,47,31,31,582,30,24,20,582,30,24,20,582,30,24,20,"scan(x, t, r) | drop(t, r) | grasp(x, s, r) | bag(x, b, r)",582,30,24,20
+checkout_ready,new,verified,2,15,2,13,13,12,2,11,11,12,2,11,11,12,2,11,11,"grasp(x, s, r) | bag(x, b, r)",12,2,11,11
+checkout_missing_tool,new,unsolvable,,156,12,13,13,66,6,11,11,66,6,11,11,66,6,11,11,,66,6,11,11
+checkout_veto,new,unsolvable,,558,18,31,31,288,18,24,16,288,18,24,16,288,18,24,16,,288,18,24,16
+archive_chain,new,verified,4,269,11,26,26,163,11,20,16,163,11,20,16,163,11,20,16,"stamp_doc(x, t, r) | drop(t, r) | grasp(x, s, r) | file(x, b, r)",163,11,20,16
+archive_ready,new,verified,2,14,2,11,11,12,2,10,10,12,2,10,10,12,2,10,10,"grasp(x, s, r) | file(x, b, r)",12,2,10,10
+archive_missing_tool,new,unsolvable,,33,3,11,11,30,3,10,10,30,3,10,10,30,3,10,10,,30,3,10,10
+archive_veto,new,unsolvable,,364,14,26,26,210,14,20,15,210,14,20,15,98,7,20,14,,98,7,20,14
+relay_transfer,new,verified,1,22,1,36,36,10,1,20,20,10,1,20,20,10,1,20,20,"handover(x, a, b)",10,1,20,20
+relay_occupied,new,verified,2,94,3,36,36,50,3,20,20,50,3,20,20,50,3,20,20,"drop(y, b) | handover(x, a, b)",50,3,20,20
+relay_capacity,new,unsolvable,,360,10,36,36,200,10,20,20,200,10,20,20,200,10,20,20,,200,10,20,20
+relay_already,new,verified,0,0,0,36,36,0,0,20,20,0,0,20,20,0,0,20,20,,0,0,20,20
+signed_pair,new,verified,2,30,2,16,16,22,2,12,12,22,2,12,12,22,2,12,12,"close(x, r) | open(y, r)",22,2,12,12
+signed_missing,new,unsolvable,,32,2,16,16,24,2,12,12,24,2,12,12,24,2,12,12,,24,2,12,12
+signed_lock,new,verified,2,14,3,6,6,11,3,5,5,11,3,5,5,11,3,5,5,"turn_key(k, d, r) | drop(k, r)",11,3,5,5
+signed_wipe,new,verified,2,39,4,12,12,23,4,11,7,23,4,11,7,19,4,11,6,"wipe(s, t, r) | drop(t, r)",19,4,11,6
+kitchen_prepare,new,verified,5,1292,34,38,38,506,22,31,23,506,22,31,23,506,22,31,23,"chop(x, k, r) | drop(k, r) | grasp(x, s, r) | place(x, t, r) | serve(x, t, r)",506,22,31,23
+kitchen_portioned,new,verified,4,532,14,38,38,207,9,31,23,207,9,31,23,207,9,31,23,"drop(k, r) | grasp(x, s, r) | place(x, t, r) | serve(x, t, r)",207,9,31,23
+kitchen_load,new,unsolvable,,1064,28,38,38,294,14,31,21,294,14,31,21,294,14,31,21,,294,14,31,21
+kitchen_uncooked,new,unsolvable,,1976,52,38,38,572,26,31,22,572,26,31,22,572,26,31,22,,572,26,31,22

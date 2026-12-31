@@ -1,0 +1,11 @@
+arm,task,failure,final_status,recovery_ms,total_ms
+slice,xd_serve_salad,invalid_slice,verified,1.12117,3.61588
+slice,checkout_veto,invalid_slice,unsolvable,2.60469,5.13584
+slice,archive_chain,invalid_slice,verified,0.82287,3.27889
+slice,signed_pair,invalid_slice,verified,0.58654,2.9477
+slice,kitchen_prepare,invalid_slice,verified,1.1692,3.71185
+full,xd_serve_salad,invalid_slice,verified,0.61192,3.2743
+full,checkout_veto,invalid_slice,unsolvable,2.31725,4.93393
+full,archive_chain,invalid_slice,verified,0.67562,3.29057
+full,signed_pair,invalid_slice,verified,0.56766,3.04926
+full,kitchen_prepare,invalid_slice,verified,1.02676,3.65484

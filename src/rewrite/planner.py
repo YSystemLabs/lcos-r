@@ -1,0 +1,135 @@
+"""Prepared P1 planners. All five arms use one typed BFS and one acceptance gate."""
+import json
+from dataclasses import dataclass, field, replace
+from time import perf_counter
+
+from src.core import SemanticSignature
+from src.core.pddl_generator import generate_domain, generate_problem
+from src.core.planning import verify_result
+from src.core.reference import Reference
+from src.core.search import Result, ground_actions, parse_domain, parse_problem, search_grounded
+from src.core.validation import require
+from src.rewrite import pass3_object_pruning as relevance
+from src.rewrite.engine import compile_verified
+
+
+ARMS = ("mapping", "demand", "global", "slice", "full")
+
+
+@dataclass
+class Observation:
+    result: Result = field(default_factory=lambda: Result("invalid"))
+    generated: int = 0
+    loaded: int = 0
+    kept: int = 0
+    active_objects: int = 0
+    primary_failure: str = ""
+    prepare_ms: float = 0.0
+    select_ms: float = 0.0
+    bfs_ms: float = 0.0
+    verify_ms: float = 0.0
+    recovery_ms: float = 0.0  # Subset of total time. Never add it a second time.
+
+
+def _ms(start):
+    return (perf_counter() - start) * 1000
+
+
+class PlannerSession:
+    """Reuse one parsed domain per immutable model version. No task or plan cache."""
+
+    def __init__(self, source: SemanticSignature, arm: str):
+        require(arm in ARMS, f"unknown planner arm {arm}")
+        self.arm = arm
+        self.artifact = None
+        self._source = SemanticSignature.from_dict(json.loads(source.to_json()))
+        self._model = self._source
+        if arm in ("global", "full"):
+            self.artifact = compile_verified(self._source, test_version="p1-contract")
+            require(all(r["verified"] for r in self.artifact.log()[:2]),
+                    "global rewrite rolled back")
+            self._model = self.artifact.compiled()
+        self._parsed = parse_domain(generate_domain(self._model))
+        self._writes = {n for row in self._parsed[3].values()
+                        for effects in row[-2:] for n, _ in effects}
+
+    def _attempt(self, ref, problem, mode, obs, *, deadline, max_depth, nodes_limit,
+                 instance_limit, verification_limit):
+        objects, initial, goal, forbidden = problem
+        _, types, _, all_actions = self._parsed
+        start = perf_counter()
+        try:
+            choices = {t: [] for t in types}
+            for name, typ in objects.items():
+                for t in types[typ]:
+                    choices[t].append(name)
+            actions = all_actions
+            if mode != "mapping":
+                actions = relevance.demand_actions(all_actions, choices, goal, forbidden)
+            moves = []
+            for move in ground_actions(actions, choices):
+                if perf_counter() >= deadline:
+                    return Result("timeout")
+                if obs.generated >= instance_limit:
+                    return Result("instance_limit")
+                obs.generated += 1
+                if mode != "mapping":
+                    # Only facts with no writer anywhere in the domain are static.
+                    if any(x[0] not in self._writes and x not in initial for x in move[2]):
+                        continue
+                    if any(x[0] not in self._writes and x in initial for x in move[3]):
+                        continue
+                moves.append(move)
+            moves = tuple(moves)
+            obs.loaded += len(moves)
+            if mode in ("slice", "full"):
+                moves = relevance.ground_slice(moves, goal, forbidden)
+            obs.kept += len(moves)
+            obs.active_objects = len({x for move in moves for x in move[1]})
+        finally:
+            obs.select_ms += _ms(start)
+        start = perf_counter()
+        result = search_grounded(initial, goal, forbidden, moves, start=start,
+                                 deadline=deadline, max_depth=max_depth, nodes_limit=nodes_limit)
+        obs.bfs_ms += _ms(start)
+        start = perf_counter()
+        checked = verify_result(ref, result, verification_limit)
+        obs.verify_ms += _ms(start)
+        return checked
+
+    def plan(self, task, *, max_depth=8, nodes_limit=50000, instance_limit=50000,
+             verification_limit=200000, timeout_ms=30000):
+        """On a rejected projection retry the unsliced view with remaining budgets.
+
+        Limits remain unknown. A recovered answer still exposes the primary failure.
+        """
+        start = perf_counter()
+        obs = Observation()
+        try:
+            require(min(max_depth, nodes_limit, instance_limit, verification_limit, timeout_ms)
+                    >= 0, "negative budget")
+            ref = Reference.capture(self._source, task)
+            t = ref.task()
+            pddl = generate_problem(self._model, t["name"], "lcos-r",
+                                    t["objects"], t["init"], t["goal"])
+            problem = parse_problem(pddl, *self._parsed[:3])
+            obs.prepare_ms = _ms(start)
+            budget = dict(deadline=start + timeout_ms / 1000, max_depth=max_depth,
+                          nodes_limit=nodes_limit, instance_limit=instance_limit,
+                          verification_limit=verification_limit)
+            try:
+                r = self._attempt(ref, problem, self.arm, obs, **budget)
+            except relevance.InvalidSlice as exc:
+                r = Result("invalid_slice", reason=str(exc))
+            if self.arm != "mapping" and r.status in ("invalid_slice", "rejected", "false_negative"):
+                recovery = perf_counter()
+                obs.primary_failure = r.status
+                budget["nodes_limit"] -= r.bindings
+                retried = self._attempt(ref, problem, "mapping", obs, **budget)
+                r = replace(retried, bindings=r.bindings + retried.bindings,
+                            expanded=r.expanded + retried.expanded)
+                obs.recovery_ms = _ms(recovery)
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            r = Result("invalid", reason=str(exc))
+        obs.result = replace(r, elapsed_ms=_ms(start))
+        return obs

@@ -1,0 +1,13 @@
+arm,family,n,order,nodes_limit,status,bindings,steps
+mapping,coupled,12,target_last,1000000,verified,85423,3
+mapping,unrelated,16,target_last,1000000,verified,85264,4
+mapping,unrelated,16,target_first,1000000,verified,85264,4
+mapping,coupled,16,target_last,1000000,verified,218875,3
+mapping,unrelated,24,target_last,1000000,verified,250476,4
+mapping,unrelated,24,target_first,1000000,verified,250476,4
+mapping,coupled,24,target_last,1000000,verified,878275,3
+mapping,coupled,24,target_first,1000000,verified,68251,3
+demand,coupled,16,target_last,1000000,verified,85935,3
+demand,coupled,24,target_last,1000000,verified,268275,3
+global,coupled,16,target_last,1000000,verified,85935,3
+global,coupled,24,target_last,1000000,verified,268275,3

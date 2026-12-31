@@ -108,7 +108,7 @@ def parse_domain(text):
     return head[1], types, predicates, actions
 
 
-def _parse_problem(text, domain, types, predicates):
+def parse_problem(text, domain, types, predicates):
     head, ref, decl, init, goal = _read(text)
     require(head[0] == "problem" and ref == [":domain", domain] and decl[0] == ":objects"
             and init[0] == ":init" and goal[0] == ":goal" and len(goal) == 2, "invalid problem")
@@ -119,21 +119,37 @@ def _parse_problem(text, domain, types, predicates):
     return objects, frozenset(facts), frozenset(pos), frozenset(neg)
 
 
+def ground_actions(actions, choices):
+    """Emit the same complete binding records for raw BFS and task selection."""
+    for name, (params, *groups) in actions.items():
+        for args in product(*(choices[t] for t in params.values())):
+            env = dict(zip(params, args))
+            grounded = [frozenset((n, tuple(env[x] for x in xs)) for n, xs in group)
+                        for group in groups]
+            yield (name, args, *grounded)
+
+
 def search(domain_str, problem_str, timeout_ms=30000, max_depth=8, nodes_limit=50000):
     """Count expanded states and tested bindings separately. Only exhaustion proves failure."""
     start = perf_counter()
-    deadline = start + timeout_ms / 1000
+    try:
+        domain, types, predicates, actions = parse_domain(domain_str)
+        objects, initial, goal, forbidden = parse_problem(problem_str, domain, types, predicates)
+        require(min(max_depth, nodes_limit, timeout_ms) >= 0, "negative budget")
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        return Result("invalid", elapsed_ms=1000 * (perf_counter() - start), reason=str(exc))
+    choices = {t: [x for x, u in objects.items() if t in types[u]] for t in types}
+    return search_grounded(initial, goal, forbidden, ground_actions(actions, choices),
+                           start=start, deadline=start + timeout_ms / 1000,
+                           max_depth=max_depth, nodes_limit=nodes_limit)
+
+
+def search_grounded(initial, goal, forbidden, moves, *, start, deadline, max_depth, nodes_limit):
+    """Unit-cost search. Accept a lazy iterator or an immutable task-local tuple."""
     bindings = expanded = 0
 
     def finish(status, plan=(), reason=""):
         return Result(status, plan, bindings, expanded, 1000 * (perf_counter() - start), reason)
-
-    try:
-        domain, types, predicates, actions = parse_domain(domain_str)
-        objects, initial, goal, forbidden = _parse_problem(problem_str, domain, types, predicates)
-        require(min(max_depth, nodes_limit, timeout_ms) >= 0, "negative budget")
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
-        return finish("invalid", reason=str(exc))
 
     def done(state):
         return goal <= state and forbidden.isdisjoint(state)
@@ -143,18 +159,9 @@ def search(domain_str, problem_str, timeout_ms=30000, max_depth=8, nodes_limit=5
     if done(initial):
         return finish("solved")
     queue, seen, cutoff = deque([(initial, ())]), {initial}, False
-    choices = {t: [x for x, u in objects.items() if t in types[u]] for t in types}
-
-    def instantiate():
-        for name, (params, *groups) in actions.items():
-            for args in product(*(choices[t] for t in params.values())):
-                env = dict(zip(params, args))
-                grounded = [frozenset((n, tuple(env[x] for x in xs)) for n, xs in group)
-                            for group in groups]
-                yield (name, args, *grounded)
-
     # Materialize at most the first state's budget, once. No unbounded pre-grounding.
-    cache = []
+    # Prepared sessions already supply a reusable tuple.
+    cache = moves if isinstance(moves, tuple) else []
     while queue:
         if perf_counter() >= deadline:
             return finish("timeout")
@@ -163,13 +170,13 @@ def search(domain_str, problem_str, timeout_ms=30000, max_depth=8, nodes_limit=5
             cutoff = True
             continue
         expanded += 1
-        for move in (instantiate() if expanded == 1 else cache):
+        for move in (moves if expanded == 1 else cache):
             if perf_counter() >= deadline:
                 return finish("timeout")
             if bindings >= nodes_limit:
                 return finish("binding_limit")
             bindings += 1
-            if expanded == 1:
+            if expanded == 1 and cache is not moves:
                 cache.append(move)
             name, args, pre, neg, add, delete = move
             if not pre <= state or not neg.isdisjoint(state):
