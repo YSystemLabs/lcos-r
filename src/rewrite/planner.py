@@ -53,6 +53,8 @@ class Observation:
     verify_ms: float = 0.0
     recovery_ms: float = 0.0  # Subset of total time. Never add it a second time.
     join_probes: int = 0  # Rows tested for matches, excluding index construction.
+    initial_facts: int = 0
+    search_facts: int = 0
 
 
 def _ms(start):
@@ -128,6 +130,9 @@ class PlannerSession:
         obs.active_objects = len({x for move in moves for x in move[1]})
         return moves
 
+    def _search_initial(self, problem, moves, mode):
+        return problem[1]
+
     def _attempt(self, ref, problem, mode, obs, *, deadline, max_depth, nodes_limit,
                  instance_limit, verification_limit):
         _, initial, goal, forbidden = problem
@@ -136,6 +141,9 @@ class PlannerSession:
             moves = self._select_moves(problem, mode, obs, deadline, instance_limit)
             if isinstance(moves, Result):
                 return moves
+            obs.initial_facts = len(initial)
+            initial = self._search_initial(problem, moves, mode)
+            obs.search_facts = len(initial)
         finally:
             obs.select_ms += _ms(start)
         start = perf_counter()

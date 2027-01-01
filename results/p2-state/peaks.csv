@@ -1,0 +1,13 @@
+family,background,seed,slot,arm,peak_bytes
+signal,1,1373,0,compact,2312529
+signal,1,1373,1,join,3743481
+signal,1,1373,2,early,2311885
+signal,0,1373,0,compact,1693429
+signal,0,1373,1,join,1690165
+signal,0,1373,2,early,1692701
+packing,1,1373,0,compact,1283351
+packing,1,1373,1,join,17718045
+packing,1,1373,2,early,17720325
+packing,0,1373,0,compact,785352
+packing,0,1373,1,join,784240
+packing,0,1373,2,early,784624

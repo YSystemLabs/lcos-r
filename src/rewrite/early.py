@@ -184,3 +184,19 @@ class EarlySession(_Session):
         obs.kept += len(moves)
         obs.active_objects = len({x for move in moves for x in move[1]})
         return tuple(sorted(moves))
+
+
+class CompactSession(EarlySession):
+    """Keep the goal and all facts read or written by a retained move in each BFS state."""
+
+    def __init__(self, model):
+        super().__init__(model, "early")
+
+    def _search_initial(self, problem, moves, mode):
+        _, initial, yes, no = problem
+        if mode == "mapping":
+            return initial
+        tracked = set(yes | no)
+        for move in moves:
+            tracked.update(*move[2:])
+        return initial.intersection(tracked)
