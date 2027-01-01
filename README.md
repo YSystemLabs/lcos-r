@@ -4,7 +4,7 @@
 
 LCOS-R 用有限的机器人规划任务研究这个问题。系统保存完整的参考模型，根据本次目标反查可能有用的动作和前提，必要时再筛选具体对象上的动作。找到计划后，独立解释器用原模型逐步检查。全局重写保留为可选的对照方案。
 
-**当前进度**　[P2 续验](docs/P2x.md)已完成。自动选择验证方式在混合任务中节省 26.6% 至 28.3%，回到原 71 例时反而更慢。每版重复查询六个目标时，延续未受影响的证明和更新索引节省 23.4% 至 25.1%，对象全部更名后收益消失。两条路径都需显式启用。[代码示例与复算](docs/P2x-method.md)
+**当前进度**　[P2 结构等价任务的证明迁移](docs/P2-transfer.md)已完成。新旧对象全部更名后，系统从任务中自动找到保持类型、初态与目标的对应关系。两轮各找回 252/252 次可复用机会，相对原局部证明方案节省 14.8% 和 11.8%。对比预绑定完整遍历，原负载仍慢约 13%。保留显式入口，默认验证方式不变。[示例与复算](docs/P2-transfer-method.md)
 
 [研究动机](thinking-philosophy.md) · [理论与适用条件](tech-note-0v3.md) · [代码架构](docs/architecture.md) · [实验证据](docs/evidence.md) · [研究路线图](ROADMAP.md)
 
@@ -52,6 +52,7 @@ for strategy in ("indexed", "auto"):
 | [P1.5](docs/P1.5.md) | 原 71 例复用同一版本的校验信息后，两次运行的总耗时分别降低 79.4% 和 81.4%。无关动作增加时，搜索检查数不变，无解请求明显变慢 | 保留版本复用和依赖索引，优先研究可独立复核的局部无解证明 |
 | [P2 首项](docs/P2.md) | 局部证明在无关扩展上通过收益标准，小任务未通过通用启用条件 | 保留完整源验证作为默认与回退，局部证明显式启用 |
 | [P2 续验](docs/P2x.md) | 选择器在静态条件缺失时误判。增量收益集中在重复出现的昂贵证明 | 保留完整验证和完整重建对照，优先研究受限内存下的证据复用 |
+| [P2 结构迁移](docs/P2-transfer.md) | 对象名称不同也能复用受保护的无解证据。获得证据和复用证据的成本不同 | 只在已核对完整双射和版本有效性时允许迁移 |
 
 这里的模型由人工给定，任务分类参考 [AgiBot World](https://huggingface.co/agibot-world)。实验覆盖有限对象、确定性动作和单位代价搜索。自动选择已有动作与从交互中学习新概念是两个问题。后者以及物理机器人执行均未验证。
 
@@ -59,12 +60,13 @@ for strategy in ("indexed", "auto"):
 
 ```bash
 python3 -m unittest discover -q
+python3 scripts/analyze_transfer.py results/p2-transfer results/p2-transfer/repeat313
 python3 scripts/analyze_p2x.py results/p2x results/p2x/repeat313
 PYTHONHASHSEED=0 python3 scripts/run_p2.py --out results/v2/repeat2
 python3 scripts/analyze_p2.py --out results/v2/repeat2
 ```
 
-第二条命令只读复算续验，后两条将首项计时和判定写到独立目录。只想从已提交的数据复算结论，可用 [P1 和 P1.5 只读复算命令](docs/evidence.md)或 [P2 只读复算命令](docs/P2-method.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
+第二和第三条命令只读复算结构迁移和续验，后两条将首项计时和判定写到独立目录。只想从已提交的数据复算结论，可用 [P1 和 P1.5 只读复算命令](docs/evidence.md)或 [P2 只读复算命令](docs/P2-method.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
 
 | 阶段 | 方案与方法 | 数据 |
 |---|---|---|
@@ -73,5 +75,6 @@ python3 scripts/analyze_p2.py --out results/v2/repeat2
 | P1.5 | [事前方案](docs/P1.5-protocol.md) · [复现](docs/P1.5-method.md) | [主实验](results/p15/) · [跨版本复跑](results/p15/repeat313/) |
 | P2 首项 | [事前方案](docs/P2-protocol.md) · [复现](docs/P2-method.md) | [主实验](results/p2/) · [跨版本复跑](results/p2/repeat313/) |
 | P2 续验 | [事前方案](docs/P2x-protocol.md) · [复现](docs/P2x-method.md) | [主实验](results/p2x/) · [复跑](results/p2x/repeat313/) |
+| P2 结构迁移 | [事前方案](docs/P2-transfer-protocol.md) · [复现](docs/P2-transfer-method.md) | [主实验](results/p2-transfer/) · [复跑](results/p2-transfer/repeat313/) |
 
 早期的 Phase 1、Phase 2 属于 v0.1 的历史实验，请按版本区分它们和当前的 P1、P2。[版本沿革与旧资料](docs/evidence.md)说明了当时的假设、修正原因及复现入口。
