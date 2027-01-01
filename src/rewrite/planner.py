@@ -38,6 +38,8 @@ class Observation:
     partial_checks: int = 0
     match_limit: str = ""
     proof_status: str = ""
+    scope_objects: int = 0
+    evidence_slot: int = -1
     proof_states: int = 0
     proof_rules: int = 0
     build_checks: int = 0
