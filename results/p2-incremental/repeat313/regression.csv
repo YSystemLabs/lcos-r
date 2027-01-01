@@ -1,0 +1,5 @@
+group,cases,verified,negative,source_enumerated,source_indexed,rules
+old,71,56,15,2710,3234,909
+heldout,32,28,4,2238,2062,717
+switch,312,180,132,1464,1464,1308
+attachments,256,96,160,6320,3520,1760
