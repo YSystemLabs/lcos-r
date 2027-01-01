@@ -31,6 +31,11 @@ class Observation:
     route_ms: float = 0.0
     omitted: int = 0
     cache_hit: str = ""
+    transfer_map: tuple = ()
+    match_ms: float = 0.0
+    candidates: int = 0
+    proposals: int = 0
+    match_limit: str = ""
     proof_status: str = ""
     proof_states: int = 0
     proof_rules: int = 0

@@ -85,10 +85,13 @@ class _Revision(ProofSession):
     def _on_certified(self, ref, proof):
         self._store(ref.cache_key(), proof)
 
+    def _find_evidence(self, key, obs):
+        return key if key in self._cache else None
+
     def _verify(self, ref, problem, mode, result, limit, obs):
         if mode != "mapping" and result.status == "exhausted":
-            key = ref.cache_key()
-            if key in self._cache:
+            key = self._find_evidence(ref.cache_key(), obs)
+            if key is not None:
                 obs.cache_hit = "cross" if key in self._pending else "same"
                 self._pending.discard(key)
                 obs.proof_status = "reused"
@@ -99,6 +102,8 @@ class _Revision(ProofSession):
 class VersionedPlanner:
     """Single-user experimental cache. Use a fresh planner for each independent stream."""
 
+    _revision_type = _Revision
+
     def __init__(self, strategy="both"):
         require(strategy in ("flush", "keep", "both"), "unknown update strategy")
         self._strategy = strategy
@@ -106,7 +111,7 @@ class VersionedPlanner:
 
     def update(self, model):
         # If construction fails, no part of the prior revision has been mutated.
-        new = _Revision(model, self._strategy, self._current)
+        new = self._revision_type(model, self._strategy, self._current)
         self._current = new
         return new.update
 
