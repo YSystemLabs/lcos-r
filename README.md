@@ -1,83 +1,68 @@
-# LCOS-R · 参考语义驱动的机器人语义重写
+# LCOS-R · 面向机器人任务的局部语义编译与验证
 
-## P1.5 验证
+**机器人积累了更多知识以后，完成一件熟悉的事，还需要处理多少知识？**
 
-**已验证模型的复用收益最稳定。** 在原 71 例上，两个 Python 版本含初始化的总耗时分别下降 79.4% 和 81.4%。新 32 例中，自动选择对象裁剪接近每次裁剪的表现。动作数从 36 增至 396 时，无关知识没有增加索引方案的搜索工作量，但初始化和确认无解的成本仍明显增长。保留现有默认行为，新方案通过 `LocalSession` 显式选择。
+LCOS-R 用有限的机器人规划任务研究这个问题。系统保存完整的参考模型，根据本次目标反查可能有用的动作和前提，必要时再筛选具体对象上的动作。找到计划后，独立解释器用原模型逐步检查。全局重写保留为可选的对照方案。
 
-[完整结论](docs/P1.5.md) · [事前方案](docs/P1.5-protocol.md) · [实现与复现](docs/P1.5-method.md) · [原始数据](results/p15/)
+**当前进度**　P1.5 已完成。实验支持在同一模型版本内复用校验结果，在已测范围内，增加无关动作没有增加规划器的搜索工作量。确认无解时，验证器仍可能遍历大量无关状态。P2 将先研究这个缺口，尚未实施。
+
+[研究动机](thinking-philosophy.md) · [理论与适用条件](tech-note-0v3.md) · [代码架构](docs/architecture.md) · [实验证据](docs/evidence.md) · [研究路线图](ROADMAP.md)
+
+## 从一个任务看局部编译
+
+办公场景有 15 份文件。机器人需要打印其中指定的三份，粉碎另一份。把其余 11 份文件排除在本次搜索之外，会不会漏掉必要动作？
+
+| 同一任务 | 仅按谓词依赖加载 | 再按具体对象裁剪 |
+|---|---:|---:|
+| 生成并通过静态过滤的动作实例 | 92 | 92 |
+| 交给搜索器的动作实例 | 92 | 6 |
+| 搜索中检查动作实例的次数 | 42,953 | 72 |
+| 展开的状态数 | 467 | 12 |
+| 源模型回放 | 4 步通过 | 4 步通过 |
+
+这两组都先生成了 92 个实例。节省发生在后续搜索中。换成多把扫帚都能用的任务，可排除的选择很少，裁剪反而可能增加耗时。[逐例数据](results/p15/cases.csv)中的任务名为 `eval_print_batch_11`。
+
+在仓库根目录用 Python 3.12 运行以下示例，仅需标准库。
+
+```python
+from src.experiment.p15 import source_model
+from src.experiment.p15_cases import heldout
+from src.rewrite.locality import LocalSession
+
+model, _ = source_model()
+task = next(t for t in heldout() if t["name"] == "eval_print_batch_11")
+for strategy in ("indexed", "auto"):
+    obs = LocalSession(model, strategy).plan(task)
+    assert obs.result.status == "verified" and not obs.primary_failure
+    print(strategy, obs.loaded, obs.kept, obs.result.bindings, obs.result.plan)
+```
+
+在同一版本上处理多次请求时，创建一次 `LocalSession` 后重复调用 `plan`。修改模型后新建会话。这里演示的是显式启用的实验入口，默认规划行为沿用 P0。
+
+## 哪些结论影响了研究方向？
+
+| 阶段 | 观察 | 决定 |
+|---|---|---|
+| [P0](docs/P0.md) | 活跃定义从 118 项降至 112 项，另存 6 个视图。两组导出的规划域相同 | 将表示规模、搜索工作量与总成本分开衡量 |
+| [P1](docs/P1.md) | 相对按需加载，单独加入全局重写的配对耗时增加 20.0%，同时加入对象裁剪的完整方案增加 22.8% | 不要求知识每次扩展都进行全局重写 |
+| [P1.5](docs/P1.5.md) | 原 71 例复用同一版本的校验信息后，两次运行的总耗时分别降低 79.4% 和 81.4%。无关动作增加时，搜索检查数不变，无解请求明显变慢 | 保留版本复用和依赖索引，优先研究可独立复核的局部无解证明 |
+
+这里的模型由人工给定，任务分类参考 [AgiBot World](https://huggingface.co/agibot-world)。实验覆盖有限对象、确定性动作和单位代价搜索。自动选择已有动作与从交互中学习新概念是两个问题。后者以及物理机器人执行均未验证。
+
+## 如何复核
 
 ```bash
+python3 -m unittest discover -q
 PYTHONHASHSEED=0 python3 scripts/run_p15.py --out results/v2/repeat15
 python3 scripts/analyze_p15.py --out results/v2/repeat15
 ```
 
-## P1 验证
+上述命令将新计时写到独立目录。只想从已提交的数据复算结论，可用[证据索引中的只读复算命令](docs/evidence.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
 
-**P1 结论**　完整重写通过了 24 种领域顺序的正确性检查。在 20 对增长序列计时中，完整重写相对按需加载的配对耗时中位数增加 22.8%。默认启用的条件未满足。对象级裁剪在同类对象密集时有收益，可以独立使用。保留 P0 默认行为，P1 五组按需显式选择。
+| 阶段 | 方案与方法 | 数据 |
+|---|---|---|
+| P0 | [模型和验收](docs/P0.md) · [小世界规格](tests/test_world.py) | [回归结果](results/p0-regression.json) |
+| P1 | [事前方案](docs/P1-protocol.md) · [复现](docs/P1-method.md) | [原始记录](results/p1/) |
+| P1.5 | [事前方案](docs/P1.5-protocol.md) · [复现](docs/P1.5-method.md) | [主实验](results/p15/) · [跨版本复跑](results/p15/repeat313/) |
 
-[实验结论](docs/P1.md) · [测试方案](docs/P1-protocol.md) · [原始数据](results/p1/) · [实现与复现](docs/P1-method.md)
-
-下面的命令重跑全部对照与独立的内存测量，结果写入单独目录。只想复算已提交的汇总可直接运行 `python3 scripts/analyze_p1.py`。
-
-```bash
-PYTHONHASHSEED=0 python3 scripts/run_p1.py --out results/v2/repeat
-python3 scripts/analyze_p1.py --out results/v2/repeat
-```
-
-## P0 基线
-
-**P0 结论**　给定五域符号模型，系统能把显式定义编译为带类型限制的视图，保留查询接口，按源模型独立回放计划，在检验失败时回滚。现有样例中，两组导出的规划问题相同，搜索工作量也相同。重写是否带来额外的系统级收益，仍待检验。
-
-[设计与验收记录](docs/P0.md) · [逐项结果](results/p0-regression.json) · [有限世界规格](tests/test_world.py) · [重写引擎](src/rewrite/engine.py)
-
-## 一条先前会误判的计划
-
-沙拉已准备好，放在台面上。只有托盘允许上菜。旧计划直接在台面上调用 `serve`，现在会因参数类型错误而被拒绝。存在托盘时，新计划为
-
-```text
-grasp(salad_1, counter_1, robot)
-place(salad_1, tray_1, robot)
-serve(salad_1, tray_1, robot)
-```
-
-抓取从台面删除旧位置，放置后释放手。缺少托盘，或者缺少 `cooked` 且没有烹饪动作时，当前有限模型下无解。
-
-## P0 回归结果
-
-导出时解释定义的 Expand-Only 与预先重写的 Expand+Rewrite 使用同一份知识、外部任务和搜索预算。S4 包含家居、零售、工业、餐饮、办公。每个任务模板在每个条件下运行一次。
-
-| S4 指标 | Expand-Only | Expand+Rewrite |
-|---|---:|---:|
-| 单域回放通过 | 21/21 | 21/21 |
-| 跨域回放通过 | 23/30 | 23/30 |
-| 跨域确认无解且符合预期 | 7/30 | 7/30 |
-| 跨域动作绑定检查次数 | 3,496 | 3,496 |
-| 跨域展开状态数 | 160 | 160 |
-| 活跃定义计数 | 118 | 112 |
-| 另存的公开视图 | 0 | 6 |
-| PDDL 域文件字节数 | 11,016 | 11,016 |
-
-活跃定义只计谓词、动作、约束和独立规则体。6 个视图仍占用空间。Pass 2 在这批数据中保留了全部 12 个规则头及 12 个规则体。Pass 3 暂停。标准与宽松预算的跨域结果一致。这里仅统计正式搜索，包含回放与重写的端到端收益未评估。
-
-## P0 复现
-
-核心流程使用 Python 3.10+ 标准库。在仓库根目录运行
-
-```bash
-python3 scripts/build_signatures.py
-python3 -m unittest discover -v
-python3 scripts/p0_report.py
-```
-
-- `scripts/p0_report.py` 重跑两个回归集并刷新 `results/p0-regression.json`。逐次计划、耗时和可恢复的模型快照位于忽略提交的 `results/v2/`。
-- `scripts/run_experiment.py` 和 `scripts/run_phase2.py` 分别运行单域和跨域回归。`scripts/analyze_results.py` 和 `scripts/analyze_phase2.py` 打印对应汇总。
-- `scripts/test_pddl.py` 导出 10 个家居问题并回放。另装 Pyperplan 后，可用 `scripts/check_pddl_external.py` 检查外部解析兼容性。
-- 业务入口为 `Reference.capture(source, task)` 与 `plan_checked(reference, candidate)`。原始 BFS 的 `solved` 只表示找到了候选计划。
-
-## 研究边界和历史
-
-这是人工构造的有限、离散、单手机器人任务集，分类参考 [AgiBot World](https://huggingface.co/agibot-world)。构建过程直接读取代码中的声明。未从机器人轨迹自动学习语义，未进行物理执行。
-
-[旧技术笔记](tech-note-0v1.md)、[一阶段报告](results/phase1_analysis.md)、[二阶段报告](results/phase2_analysis.md)、`data/manual_opt/` 和 `data/pddl_test/` 保留供追溯。旧版有类型错配、未执行的约束和不安全的删除。初始事实、动作签名和两组共享的领域知识均已调整，旧版的成功率与显著性估计不用于当前结论。旧脚本和图表可从[原提交](https://github.com/YSystemLabs/lcos-r/tree/4c54d883d6c47dbba5242b02656caefbc2b42769)复现。
-
-Research prototype. Not for production use.
+早期的 Phase 1、Phase 2 属于 v0.1 的历史实验，请按版本区分它们和当前的 P1、P2。[版本沿革与旧资料](docs/evidence.md)说明了当时的假设、修正原因及复现入口。
