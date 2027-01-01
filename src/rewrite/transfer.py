@@ -65,6 +65,9 @@ class _TransferRevision(_Revision):
             signature, parts = data
             self._buckets[signature].append((key, parts))
 
+    def _mappings(self, old, key, source, target, obs):
+        return proposals(source, target)
+
     def _find_evidence(self, key, obs):
         if key in self._cache:
             return key
@@ -80,7 +83,7 @@ class _TransferRevision(_Revision):
                     obs.match_limit = "candidates"
                     return None
                 obs.candidates += 1
-                for mapping in proposals(source, target):
+                for mapping in self._mappings(old, key, source, target, obs):
                     if obs.proposals >= MAX_PROPOSALS:
                         obs.match_limit = "proposals"
                         return None
@@ -90,6 +93,8 @@ class _TransferRevision(_Revision):
                         # Neither relabel a certificate nor cache a new copy.
                         obs.transfer_map = tuple(sorted(mapping.items()))
                         return old
+                if obs.match_limit:
+                    return None
             return None
         finally:
             obs.match_ms = (perf_counter() - start) * 1000

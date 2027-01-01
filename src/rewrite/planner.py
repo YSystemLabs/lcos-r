@@ -35,6 +35,7 @@ class Observation:
     match_ms: float = 0.0
     candidates: int = 0
     proposals: int = 0
+    partial_checks: int = 0
     match_limit: str = ""
     proof_status: str = ""
     proof_states: int = 0
