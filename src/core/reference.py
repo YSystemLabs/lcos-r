@@ -4,6 +4,7 @@ No PDDL, search, rewrite or planner transition code is used here. The shared
 schema checker only rejects malformed inputs. Absence certificates exhaust
 the reachable states with a separate bounded DFS over source actions.
 """
+from collections import defaultdict
 from dataclasses import dataclass
 from itertools import product
 import json
@@ -42,10 +43,13 @@ class ReplayError(ValueError):
 
 
 class Interpreter:
-    def __init__(self, sig, task):
+    def __init__(self, sig, task, *, guard_index=None):
         self.sig = sig
         self.task = task
-        self.domains = {n: set() for n in sig.S_t}
+        self._guard_index = guard_index
+        # Prepared versions allocate sets only for inhabited types. Empty domains
+        # still supply no candidates during the independent, full-source DFS.
+        self.domains = defaultdict(set) if guard_index is not None else {n: set() for n in sig.S_t}
         for x, typ in task["objects"].items():
             while typ is not None:
                 self.domains[typ].add(x)
@@ -102,7 +106,9 @@ class Interpreter:
     def _advance(self, state, a, env):
         if not all(self._holds(state, p, env) for p in a.preconditions):
             return None
-        for c in self.sig.C_t.values():
+        constraints = (self.sig.C_t.values() if self._guard_index is None
+                       else self._guard_index.get(a.name, ()))
+        for c in constraints:
             if a.name in c.actions and not all(self._holds(state, p, env) for p in c.requires):
                 return None
         nxt = set(state)

@@ -1,10 +1,21 @@
 # LCOS-R · 参考语义驱动的机器人语义重写
 
+## P1.5 验证
+
+**已验证模型的复用收益最稳定。** 在原 71 例上，两个 Python 版本含初始化的总耗时分别下降 79.4% 和 81.4%。新 32 例中，自动选择对象裁剪接近每次裁剪的表现。动作数从 36 增至 396 时，无关知识没有增加索引方案的搜索工作量，但初始化和确认无解的成本仍明显增长。保留现有默认行为，新方案通过 `LocalSession` 显式选择。
+
+[完整结论](docs/P1.5.md) · [事前方案](docs/P1.5-protocol.md) · [实现与复现](docs/P1.5-method.md) · [原始数据](results/p15/)
+
+```bash
+PYTHONHASHSEED=0 python3 scripts/run_p15.py --out results/v2/repeat15
+python3 scripts/analyze_p15.py --out results/v2/repeat15
+```
+
+## P1 验证
+
 **P1 结论**　完整重写通过了 24 种领域顺序的正确性检查。在 20 对增长序列计时中，完整重写相对按需加载的配对耗时中位数增加 22.8%。默认启用的条件未满足。对象级裁剪在同类对象密集时有收益，可以独立使用。保留 P0 默认行为，P1 五组按需显式选择。
 
 [实验结论](docs/P1.md) · [测试方案](docs/P1-protocol.md) · [原始数据](results/p1/) · [实现与复现](docs/P1-method.md)
-
-## P1 验证
 
 下面的命令重跑全部对照与独立的内存测量，结果写入单独目录。只想复算已提交的汇总可直接运行 `python3 scripts/analyze_p1.py`。
 

@@ -24,6 +24,8 @@ class Observation:
     kept: int = 0
     active_objects: int = 0
     primary_failure: str = ""
+    sliced: bool = False
+    schemas_visited: int = 0
     prepare_ms: float = 0.0
     select_ms: float = 0.0
     bfs_ms: float = 0.0
@@ -53,19 +55,33 @@ class PlannerSession:
         self._writes = {n for row in self._parsed[3].values()
                         for effects in row[-2:] for n, _ in effects}
 
+    def _prepare(self, task):
+        ref = Reference.capture(self._source, task)
+        t = ref.task()
+        pddl = generate_problem(self._model, t["name"], "lcos-r",
+                                t["objects"], t["init"], t["goal"])
+        return ref, parse_problem(pddl, *self._parsed[:3])
+
+    def _choose(self, mode, objects, goal, forbidden, obs):
+        _, types, _, all_actions = self._parsed
+        choices = {t: [] for t in types}
+        for name, typ in objects.items():
+            for t in types[typ]:
+                choices[t].append(name)
+        obs.schemas_visited += len(all_actions)
+        if mode == "mapping":
+            return choices, all_actions
+        return choices, relevance.demand_actions(all_actions, choices, goal, forbidden)
+
+    def _use_slice(self, mode, moves, initial, goal, forbidden):
+        return mode in ("slice", "full")
+
     def _attempt(self, ref, problem, mode, obs, *, deadline, max_depth, nodes_limit,
                  instance_limit, verification_limit):
         objects, initial, goal, forbidden = problem
-        _, types, _, all_actions = self._parsed
         start = perf_counter()
         try:
-            choices = {t: [] for t in types}
-            for name, typ in objects.items():
-                for t in types[typ]:
-                    choices[t].append(name)
-            actions = all_actions
-            if mode != "mapping":
-                actions = relevance.demand_actions(all_actions, choices, goal, forbidden)
+            choices, actions = self._choose(mode, objects, goal, forbidden, obs)
             moves = []
             for move in ground_actions(actions, choices):
                 if perf_counter() >= deadline:
@@ -82,7 +98,8 @@ class PlannerSession:
                 moves.append(move)
             moves = tuple(moves)
             obs.loaded += len(moves)
-            if mode in ("slice", "full"):
+            if self._use_slice(mode, moves, initial, goal, forbidden):
+                obs.sliced = True
                 moves = relevance.ground_slice(moves, goal, forbidden)
             obs.kept += len(moves)
             obs.active_objects = len({x for move in moves for x in move[1]})
@@ -108,11 +125,7 @@ class PlannerSession:
         try:
             require(min(max_depth, nodes_limit, instance_limit, verification_limit, timeout_ms)
                     >= 0, "negative budget")
-            ref = Reference.capture(self._source, task)
-            t = ref.task()
-            pddl = generate_problem(self._model, t["name"], "lcos-r",
-                                    t["objects"], t["init"], t["goal"])
-            problem = parse_problem(pddl, *self._parsed[:3])
+            ref, problem = self._prepare(task)
             obs.prepare_ms = _ms(start)
             budget = dict(deadline=start + timeout_ms / 1000, max_depth=max_depth,
                           nodes_limit=nodes_limit, instance_limit=instance_limit,

@@ -62,9 +62,21 @@ def generate_problem(sigma, problem_name, domain_name, objects, init_facts, goal
     identifier(domain_name)
     check_signature(sigma)
     facts = set(check_task(sigma, dict(objects=objects, init=init_facts, goal=goal_facts)))
-    for n in sorted(_negative_guards(sigma)):
+    return _problem_text(sigma, problem_name, domain_name, objects, facts, goal_facts,
+                         _complements(sigma))
+
+
+def _complements(sigma):
+    """Static metadata only. Values of all facts are task-local."""
+    predicates = _predicates(sigma)
+    return tuple((n, tuple(predicates[n].param_types)) for n in sorted(_negative_guards(sigma)))
+
+
+def _problem_text(sigma, problem_name, domain_name, objects, facts, goal_facts, complements):
+    """Internal renderer after signature and task validation."""
+    for n, param_types in complements:
         domains = [[x for x, typ in objects.items() if is_a(sigma, typ, t)]
-                   for t in _predicates(sigma)[n].param_types]
+                   for t in param_types]
         for args in product(*domains):
             if (n, args) not in facts:
                 facts.add(("absent_" + n, args))

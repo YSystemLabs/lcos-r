@@ -1,0 +1,6 @@
+modules,possible_states,bfs_bindings,verification_ms,status,full_dfs_checks,raised_status
+0,2,4,0.09948,unsolvable,4,unsolvable
+4,32,4,1.70228,unsolvable,320,unsolvable
+8,512,4,42.16511,unsolvable,9216,unsolvable
+10,2048,4,197.87014,unsolvable,45056,unsolvable
+12,8192,4,886.80238,verification_limit,212992,unsolvable
