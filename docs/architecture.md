@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [技术笔记](../tech-note-0v3.md) · [实验证据](evidence.md) · [路线图](../ROADMAP.md)
 
-本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证路径另见第 6 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
+本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证路径另见第 6、7 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
 
 ## 一次请求经过哪些检查？
 
@@ -82,7 +82,7 @@ flowchart TD
 | [`PlannerSession`](../src/rewrite/planner.py) | P1 的 `mapping`、`demand`、`global`、`slice`、`full`。只有 `global` 和 `full` 先做全局重写 |
 | [`LocalSession`](../src/rewrite/locality.py) | P1.5 对照实验。显式选择版本复用、模板索引和对象裁剪。五组均无需先做全局重写 |
 
-早期 Pass 3 的签名级入口仍返回 `skipped`。P1 起的对象裁剪发生在任务会话的动作实例上。`RewriteArtifact.revalidate` 能从源模型保留旧任务并加入新测试重新编译。跨模型版本只重建受影响的部分仍属于[待验证工作](../ROADMAP.md)。
+早期 Pass 3 的签名级入口仍返回 `skipped`。P1 起的对象裁剪发生在任务会话的动作实例上。`RewriteArtifact.revalidate` 能从源模型保留旧任务并加入新测试重新编译。跨版证明与索引的部分更新见第 7 节，规划域依然完整生成。
 
 ## 5. 读懂一次观测
 
@@ -107,3 +107,12 @@ flowchart TD
 ```
 
 [独立检查器](../src/core/local_proof.py)不调用候选规划索引。`proof_status` 区分局部确认和退回完整验证，`primary_failure` 记录原规划路径的错误。两次尝试合计受到同一验证预算限制。详见[证明及数据字典](P2-method.md)。
+
+## 7. 两个可独立启用的实验入口
+
+| 入口 | 工作方式 | 观测 |
+|---|---|---|
+| [RoutingSession](../src/rewrite/routing.py) | `bound` 预绑定源模型后完整遍历，`local` 使用第 6 节的证明，`auto` 仅在主搜索穷尽后依据省略绑定数选择 | `route`、`omitted`、`route_ms` |
+| [VersionedPlanner](../src/rewrite/versioned.py) | `flush` 每版重建，`keep` 允许保留已核对的无解证明，`both` 还更新有符号索引。三者提供相同的版本内缓存 | `update` 返回索引操作、延续与作废数量。`cache_hit` 区分同版和跨版首次命中 |
+
+两条路径均执行输入检查、搜索和正例回放。版本方案只对精确任务使用进程内证据。变更检查覆盖旧、新源动作和守卫，不能只看变化前已收录的动作。全局字段改变则清空证明，重新构造索引。任何未通过校验的新模型都无法替换当前模型。详见[延续条件与测试](P2x-method.md)。

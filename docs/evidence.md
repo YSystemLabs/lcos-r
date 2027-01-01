@@ -86,7 +86,11 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 
 [更强的完整验证对照](../results/p2/prebound.csv)提前绑定全部源动作时，局部方案在相关扩展组反而更慢。新增的八个超限负例均由[提高上限的独立遍历](../results/p2/full_recheck.csv)复核。覆盖改善不用于计算速度比。[实验报告](P2.md) · [复算说明](P2-method.md) · [原始记录](../results/p2/)
 
-## 6. 版本沿革
+## 6. P2 续验的判定
+
+[事前判据](P2x-protocol.md)要求整批时间至少节省 10%，两轮各至少 5/6 块更快。自动选择达到混合任务门槛，但静态条件缺失时两轮都慢超过 10%。每版六次请求的跨版复用通过主要门槛和另外两种请求量的保护条件。对象更名的补充实验表明，收益依赖任务复现和被保留证明的重建成本。[完整记录](P2x.md) · [复算与兼容性](P2x-method.md)
+
+## 7. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -95,5 +99,6 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 | P1 | [e4fb71e](https://github.com/YSystemLabs/lcos-r/commit/e4fb71e142842d561bf7d9a942b75adb7deb7294) | 拆开全局重写、按需加载和对象裁剪的成本 |
 | P1.5 | [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) | 检验自动选择、版本复用和知识增长 |
 | P2 首项 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/ee3d7001ec0e7c550475645c7b3a0c5f035b8cb2) | 局部无解证明与源模型独立核对 |
+| P2 续验 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/1bf04a030a2305f899f6b1c4c3d8e238b745652b) | 预绑定完整对照、策略选择和跨版证明延续 |
 
 旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。

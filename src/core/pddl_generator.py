@@ -1,6 +1,7 @@
 """Export the checked IR to typed STRIPS. Negative guards use complementary facts."""
 from itertools import product
 
+from src.core import Predicate
 from src.core.validation import (base_name, check_signature, check_task, guards,
                                  identifier, is_a)
 from src.core.search import parse_domain, solve_bfs  # compatibility exports
@@ -26,7 +27,10 @@ def _and(terms):
 def generate_domain(sigma, domain_name="lcos-r"):
     identifier(domain_name)
     check_signature(sigma)
-    negatives = _negative_guards(sigma)
+    return _domain_text(sigma, domain_name, _negative_guards(sigma))
+
+
+def _domain_text(sigma, domain_name, negatives):
     lines = [f"(define (domain {domain_name})", "  (:requirements :strips :typing :negative-preconditions)", "  (:types"]
     for t, parent in sorted(sigma.S_t.items()):
         if parent is not None:
@@ -64,6 +68,33 @@ def generate_problem(sigma, problem_name, domain_name, objects, init_facts, goal
     facts = set(check_task(sigma, dict(objects=objects, init=init_facts, goal=goal_facts)))
     return _problem_text(sigma, problem_name, domain_name, objects, facts, goal_facts,
                          _complements(sigma))
+
+
+def generate_strips_pair(sigma, task, domain_name="lcos-r"):
+    """Task-specific export for parsers accepting only positive goal literals.
+
+    Keep the domain and problem together. Complements needed by this task may
+    differ from those in the planner's reusable domain.
+    """
+    identifier(domain_name)
+    check_signature(sigma)
+    identifier(task["name"])
+    facts = set(check_task(sigma, task))
+    negatives = _negative_guards(sigma)
+    goals = []
+    for p in task["goal"]:
+        if p.negated:
+            name = base_name(sigma, p.name)
+            negatives.add(name)
+            goals.append(Predicate("absent_" + name, list(p.args)))
+        else:
+            goals.append(p)
+    predicates = _predicates(sigma)
+    complements = [(n, tuple(predicates[n].param_types)) for n in sorted(negatives)]
+    domain = _domain_text(sigma, domain_name, negatives)
+    problem = _problem_text(sigma, task["name"], domain_name, task["objects"], facts,
+                            goals, complements)
+    return domain, problem
 
 
 def _complements(sigma):

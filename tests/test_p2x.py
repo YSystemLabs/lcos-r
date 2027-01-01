@@ -5,9 +5,10 @@ from unittest.mock import patch
 
 from src.core import ActionTemplate, Predicate, TypedParam
 from src.core.local_proof import Inconclusive, Meter, check_certificate
+from src.core.pddl_generator import generate_domain, generate_strips_pair
 from src.core.prebound import reachable
 from src.core.reference import Reference, ReplayError
-from src.core.search import Result
+from src.core.search import Result, search
 from src.experiment.p1_cases import atoms, case
 from src.experiment.p2_audit import compare
 from src.experiment.p2x_audit import _check_index, _versions
@@ -19,6 +20,32 @@ from tests.test_world import small_model, worlds
 
 
 class RoutingTests(TestCase):
+    def test_task_specific_export_preserves_negative_goals(self):
+        model, tasks = routing("valve", "shared", 2)
+        domain = generate_domain(model)
+        for t in tasks:
+            d, p = generate_strips_pair(model, t)
+            self.assertIn("absent_sealed", d)
+            self.assertNotIn("(not ", p)
+            r = search(d, p)
+            if t["expected_status"] == "unsolvable":
+                self.assertEqual(r.status, "exhausted")
+            else:
+                self.assertEqual(len(r.plan), t["expected_length"])
+                Reference.capture(model, t).interpreter().replay(r.plan)
+        self.assertEqual(domain, generate_domain(model))
+        self.assertNotIn("absent_sealed", domain)
+
+    def test_task_specific_export_normalizes_alias(self):
+        _, model, _ = next(versions(0))
+        t = case("empty", "", "x:panel", "", "!display x", 0)
+        d, p = generate_strips_pair(model, t)
+        self.assertIn("absent_done_0", d)
+        self.assertIn("absent_done_0", p)
+        self.assertEqual(search(d, p).status, "solved")
+        t["init"] = atoms("done_0 x")
+        self.assertEqual(search(*generate_strips_pair(model, t)).status, "exhausted")
+
     def test_handwritten_world(self):
         model = small_model()
         original = LocalSession(model, "indexed")
