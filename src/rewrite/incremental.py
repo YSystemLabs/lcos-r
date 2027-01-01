@@ -4,6 +4,7 @@ from threading import Lock
 from time import perf_counter
 
 from src.core.indexed_source import IndexedSource, SourceReference
+from src.core.minimum import confirm_minimum
 from src.core.task_stream import TaskStore
 from src.core.validation import base_name, check_task, require
 from src.rewrite.early import CompactSession, _Relations, _extend
@@ -84,8 +85,9 @@ class _PlanningIndex:
 
 
 class _Engine(CompactSession):
-    def __init__(self, source, mode):
+    def __init__(self, source, mode, require_shortest):
         super().__init__(source)
+        self.require_shortest = require_shortest
         self.fast_input = mode in ("input", "both")
         self.fast_source = mode in ("source", "both")
         if self.fast_source:
@@ -144,9 +146,13 @@ class _Engine(CompactSession):
         return super()._search_initial(problem, moves, mode)
 
     def _verify(self, ref, problem, mode, result, limit, obs):
+        replay = ref
         if self.fast_source and mode != "mapping" and result.status == "solved":
-            ref = ref.for_plan(result.plan)
-        return super()._verify(ref, problem, mode, result, limit, obs)
+            replay = ref.for_plan(result.plan)
+        checked = super()._verify(replay, problem, mode, result, limit, obs)
+        if self.require_shortest and checked.status == "verified":
+            return confirm_minimum(ref, self._support, checked, limit, obs)
+        return checked
 
 
 class IncrementalSession:
@@ -156,9 +162,9 @@ class IncrementalSession:
     Call invalidate() when the stream is known incomplete, then resync with load().
     """
 
-    def __init__(self, model, mode="both"):
+    def __init__(self, model, mode="both", *, require_shortest=False):
         require(mode in ("input", "source", "both"), "unknown incremental mode")
-        self._engine = _Engine(model, mode)
+        self._engine = _Engine(model, mode, require_shortest)
         self._store = TaskStore(self._engine._source)
         self._lock = Lock()
 
@@ -182,4 +188,6 @@ class IncrementalSession:
             self._store.expect(revision)
             obs = self._engine.plan(self._store, **budgets)
             obs.route = self._engine.route
+            if obs.primary_failure or obs.result.status == "uncertified":
+                self._engine.reset()
             return obs

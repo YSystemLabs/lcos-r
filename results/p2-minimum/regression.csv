@@ -1,0 +1,5 @@
+group,cases,verified,unsolvable,unknown,checks
+old,71,56,15,0,5217
+heldout,32,28,4,0,5693
+switch,312,180,132,0,2843
+directed,4096,3072,1024,0,48320
