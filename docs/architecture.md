@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [技术笔记](../tech-note-0v3.md) · [实验证据](evidence.md) · [路线图](../ROADMAP.md)
 
-本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证路径另见第 6 至 9 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
+本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证与规划路径另见第 6 至 10 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
 
 ## 一次请求经过哪些检查？
 
@@ -128,3 +128,18 @@ flowchart TD
 [PartialTransferPlanner](../src/rewrite/partial_transfer.py)是独立的实验入口。`reuse=False` 每次重做局部证明，`reuse=True` 还尝试匹配仍有资格的旧证据。两者都由[源模型](../src/core/support.py)重新查找所有可能影响目标及前提的动作绑定，覆盖增加的对象和子类型。只允许排除永久不满足的条件。旧证据不能代替新任务的范围检查。
 
 与第 8 节相比，双射范围缩小到证明涉及的对象，核对范围还包括全部保留的动作实例、正负前提和投影增删效果。`scope_objects` 是相关对象数，`build_checks` 记录候选绑定检查，`proof_checks` 记录局部状态转移检查。命中可以省去最后一项，但前两项仍需计算。[成立条件与复现](P2-local-transfer-method.md)
+
+## 10. 实例化前的目标反查与搜索状态投影
+
+[EarlySession](../src/rewrite/early.py) 继承第 9 节的源侧检查，关闭证据保存和匹配。模型版本建立时从已校验规划域恢复带符号的负前提，任务到来时直接读取校验过的稀疏初态。负项用集合中的缺失表示，不展开全域补集。对外 PDDL 接口保持原样。
+
+| 可选入口 | 实参生成 | 传给 BFS 的初态 |
+|---|---|---|
+| `EarlySession(m, "product")` | 所选模板的类型组合，事后检查静态条件 | 完整稀疏初态 |
+| `EarlySession(m, "join")` | 将所有静态正条件与初始关系连接 | 完整稀疏初态 |
+| `EarlySession(m)` | 具体目标反查效果，携带已确定的实参连接静态条件，再追踪完整前提 | 完整稀疏初态 |
+| `CompactSession(m)` | 与提前反查一致 | 只保留目标或已选动作读写的事实 |
+
+[PlannerSession](../src/rewrite/planner.py) 将动作选择与传给搜索的初态分为两个可覆盖的方法。默认实现沿用原选择和完整初态。`generated` 记录完整候选，`join_probes` 记录连接时比较的关系行，`initial_facts` 和 `search_facts` 记录投影前后的事实数。回退走完整映射路径。规划器的关系表只活在一次任务内，源验证器从未裁剪的输入重建自己的检查范围。
+
+[可运行示例和成立条件](P2-early-method.md) · [两组测量](P2-early.md)

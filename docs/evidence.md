@@ -98,7 +98,18 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 
 [事前实验](P2-local-transfer-protocol.md)将迁移本身的收益与缩小验证范围的收益分开。两轮命中率均为 108/108。复用相对预绑定完整遍历通过耗时门槛，相对重做局部证明没有通过。另在 256 种新增站点连接中核实所有答案，额外改变装箱证明的难度。[实验结论](P2-local-transfer.md) · [复现](P2-local-transfer-method.md)
 
-## 9. 版本沿革
+## 9. P2 提前筛选与搜索状态
+
+[主实验](P2-early-protocol.md)在 1,000 对象时将具体目标反查与静态关系连接比较。两轮的时间比中位数在站点为 0.6646 和 0.6837，在装箱为 1.0004 和 1.0046。仅站点达到预设门槛。固定 8 个相关对象时两族都保持候选数不变，整次调用的成本仍随规模上升。
+
+[补充实验](P2-state-protocol.md)保持动作与验证不变，缩小搜索状态。装箱时间比为 0.4052 和 0.3900，去掉无关电量之后变成 0.9897 和 1.0112。两轮分别对 4,911 个用例核对计划和搜索、验证计数。详见[实验结论](P2-early.md)及[复算入口](P2-early-method.md)。
+
+```bash
+python3 scripts/analyze_early.py results/p2-early results/p2-early/repeat313
+python3 scripts/analyze_state.py results/p2-state results/p2-state/repeat313
+```
+
+## 10. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -110,5 +121,6 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 | P2 续验 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/1bf04a030a2305f899f6b1c4c3d8e238b745652b) | 预绑定完整对照、策略选择和跨版证明延续 |
 | P2 结构迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/b249043c891ae1f23bb4f6bd6927591b83c8c68f) | 对象替换的无解证明、独立复查与高对称性压力测试 |
 | P2 局部迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/440f3cc6f8b81e813721eeb45fc1cfcd1fa56033) | 允许任务对象集改变，分别测量依赖识别与迁移贡献 |
+| P2 提前筛选 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/53204bb62cec47a1d01393473cf4cafdf658627b) · [补充实验](https://github.com/YSystemLabs/lcos-r/commit/419056c84410616faa58d6a6ab0b44a815d3462f) | 分离稀疏输入、静态连接、具体目标反查和搜索状态大小的影响 |
 
 旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。

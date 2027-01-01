@@ -4,7 +4,7 @@
 
 LCOS-R 用有限的机器人规划任务研究这个问题。系统保存完整的参考模型，根据本次目标反查可能有用的动作和前提，必要时再筛选具体对象上的动作。找到计划后，独立解释器用原模型逐步检查。全局重写保留为可选的对照方案。
 
-**当前进度**　[P2 局部证明迁移](docs/P2-local-transfer.md)已完成。任务从 10 个对象扩展到 100 个后，系统仍能只对应 4 或 8 个对象上的证明。两轮分别命中 108/108 次预期机会。相对预绑定完整遍历，组合方案节省 33.6% 和 31.2%。相对每次重做局部证明，复用本身的整批收益接近零。默认验证方式不变。[实现条件与示例](docs/P2-local-transfer-method.md)
+**当前进度**　[P2 提前筛选与搜索状态投影](docs/P2-early.md)已完成。总对象从 10 增至 1,000，固定 8 个相关对象时，站点和装箱任务分别只生成 7 和 9 个候选。与静态连接相比，提前反查在 1,000 站点时节省约三分之一整批时间，装箱没有明显收益。装箱另做状态投影后节省约六成时间。读取完整任务和独立验证仍随规模增长。两项优化均为可选入口。[代码示例与复现](docs/P2-early-method.md)
 
 [研究动机](thinking-philosophy.md) · [理论与适用条件](tech-note-0v3.md) · [代码架构](docs/architecture.md) · [实验证据](docs/evidence.md) · [研究路线图](ROADMAP.md)
 
@@ -54,6 +54,7 @@ for strategy in ("indexed", "auto"):
 | [P2 续验](docs/P2x.md) | 选择器在静态条件缺失时误判。增量收益集中在重复出现的昂贵证明 | 保留完整验证和完整重建对照，优先研究受限内存下的证据复用 |
 | [P2 结构迁移](docs/P2-transfer.md) | 对象名称不同也能复用受保护的无解证据。获得证据和复用证据的成本不同 | 只在已核对完整双射和版本有效性时允许迁移 |
 | [P2 局部迁移](docs/P2-local-transfer.md) | 对象总数可变时，重新核对新写入者后，未变化的局部证明可复用 | 优先减少无关工作量。昂贵的证明才更值得尝试复用 |
+| [P2 提前筛选](docs/P2-early.md) | 目标反查可减少无关动作。搜索时保留无关事实仍会产生复制成本 | 拆开动作与状态的成本，接下来验证输入和源侧检查能否增量维护 |
 
 这里的模型由人工给定，任务分类参考 [AgiBot World](https://huggingface.co/agibot-world)。实验覆盖有限对象、确定性动作和单位代价搜索。自动选择已有动作与从交互中学习新概念是两个问题。后者以及物理机器人执行均未验证。
 
@@ -61,6 +62,8 @@ for strategy in ("indexed", "auto"):
 
 ```bash
 python3 -m unittest discover -q
+python3 scripts/analyze_early.py results/p2-early results/p2-early/repeat313
+python3 scripts/analyze_state.py results/p2-state results/p2-state/repeat313
 python3 scripts/analyze_partial_transfer.py results/p2-local-transfer results/p2-local-transfer/repeat313
 python3 scripts/analyze_transfer.py results/p2-transfer results/p2-transfer/repeat313
 python3 scripts/analyze_p2x.py results/p2x results/p2x/repeat313
@@ -68,7 +71,7 @@ PYTHONHASHSEED=0 python3 scripts/run_p2.py --out results/v2/repeat2
 python3 scripts/analyze_p2.py --out results/v2/repeat2
 ```
 
-前三条复算命令读取各自的实验记录，后两条将首项计时和判定写到独立目录。只想从已提交的数据复算结论，可用 [P1 和 P1.5 只读复算命令](docs/evidence.md)或 [P2 只读复算命令](docs/P2-method.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
+单元测试后的五条复算命令读取各自的实验记录，后两条将首项计时和判定写到独立目录。只想从已提交的数据复算结论，可用 [P1 和 P1.5 只读复算命令](docs/evidence.md)或 [P2 只读复算命令](docs/P2-method.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
 
 | 阶段 | 方案与方法 | 数据 |
 |---|---|---|
@@ -79,5 +82,6 @@ python3 scripts/analyze_p2.py --out results/v2/repeat2
 | P2 续验 | [事前方案](docs/P2x-protocol.md) · [复现](docs/P2x-method.md) | [主实验](results/p2x/) · [复跑](results/p2x/repeat313/) |
 | P2 结构迁移 | [事前方案](docs/P2-transfer-protocol.md) · [复现](docs/P2-transfer-method.md) | [主实验](results/p2-transfer/) · [复跑](results/p2-transfer/repeat313/) |
 | P2 局部迁移 | [事前方案](docs/P2-local-transfer-protocol.md) · [复现](docs/P2-local-transfer-method.md) | [主实验](results/p2-local-transfer/) · [复跑](results/p2-local-transfer/repeat313/) |
+| P2 提前筛选 | [主方案](docs/P2-early-protocol.md) · [状态投影补充方案](docs/P2-state-protocol.md) · [复现](docs/P2-early-method.md) | [实例化](results/p2-early/) · [状态投影](results/p2-state/) |
 
 早期的 Phase 1、Phase 2 属于 v0.1 的历史实验，请按版本区分它们和当前的 P1、P2。[版本沿革与旧资料](docs/evidence.md)说明了当时的假设、修正原因及复现入口。
