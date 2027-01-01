@@ -1,0 +1,8 @@
+group,status,steps,cases,static_valid,early
+attachments,unsolvable,0,160,1040,1008
+attachments,verified,2,64,512,512
+attachments,verified,3,32,240,240
+directed,unsolvable,0,1024,4800,1344
+directed,verified,1,2048,13312,12352
+directed,verified,2,896,5696,5504
+directed,verified,3,128,768,768
