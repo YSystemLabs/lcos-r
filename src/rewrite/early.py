@@ -155,7 +155,7 @@ class EarlySession(_Session):
         relations = _Relations(initial, names, obs, deadline)
         return choices, actions, types, static, relations
 
-    def _join(self, problem, mode, obs, deadline, instance_limit):
+    def _join(self, problem, mode, obs, deadline, instance_limit, *, possible=None):
         _, initial, goal, forbidden = problem
         choices, actions, types, static, relations = self._join_inputs(problem, mode, obs, deadline)
         agenda = list(_signed(goal, forbidden)) if self._grounding == "early" else None
@@ -181,6 +181,8 @@ class EarlySession(_Session):
                 if any(p not in self._writes and (p, xs) in initial for p, xs in no):
                     continue
                 yes = _ground(pos, env)
+                if possible is not None and not all(map(possible, yes)):
+                    continue
                 moves.append((name, args, yes, no, _ground(add, env), _ground(delete, env)))
                 if agenda is not None:
                     # Include satisfied conditions as well. Other actions can undo them.

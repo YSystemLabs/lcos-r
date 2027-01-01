@@ -18,6 +18,9 @@ class _Rows(_Relations):
         self.rows, self.columns = index.rows, index.columns
         self.obs, self.deadline = obs, deadline
 
+    def _probe(self):
+        self.obs.join_probes += 1
+
     def _matches(self, term, env, params, types):
         name, variables = term
         rows = self.rows[name]
@@ -29,7 +32,7 @@ class _Rows(_Relations):
         for row in rows:
             if perf_counter() >= self.deadline:
                 raise TimeoutError
-            self.obs.join_probes += 1
+            self._probe()
             match = _extend(env, variables, row, params, types)
             if match is not None:
                 yield match
@@ -164,7 +167,10 @@ class IncrementalSession:
 
     def __init__(self, model, mode="both", *, require_shortest=False):
         require(mode in ("input", "source", "both"), "unknown incremental mode")
-        self._engine = _Engine(model, mode, require_shortest)
+        self._initialize(_Engine(model, mode, require_shortest))
+
+    def _initialize(self, engine):
+        self._engine = engine
         self._store = TaskStore(self._engine._source)
         self._lock = Lock()
 

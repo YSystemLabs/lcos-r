@@ -68,7 +68,7 @@ class SourceSupport:
                 domains.append(sorted(choices))
         yield from product(*domains)
 
-    def extract(self, world, meter):
+    def extract(self, world, meter, *, possible=None):
         if self._source is not world.sig:
             raise Inconclusive("source_mismatch")
         yes, no = set(), set()
@@ -97,6 +97,8 @@ class SourceSupport:
                             break
                         (neg if p.negated else pos).add(atom)
                     else:
+                        if possible is not None and not all(map(possible, pos)):
+                            continue
                         add, delete = set(), set()
                         for p in a.effects:
                             (delete if p.negated else add).add(world._fact(p, env))

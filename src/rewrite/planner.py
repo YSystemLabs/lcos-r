@@ -55,6 +55,13 @@ class Observation:
     join_probes: int = 0  # Rows tested for matches, excluding index construction.
     initial_facts: int = 0
     search_facts: int = 0
+    forward_mode: str = ""
+    forward_checks: int = 0
+    forward_removed: int = 0
+    forward_facts: int = 0
+    source_forward_mode: str = ""
+    source_forward_checks: int = 0  # Included in build_checks.
+    source_forward_facts: int = 0
 
 
 def _ms(start):
