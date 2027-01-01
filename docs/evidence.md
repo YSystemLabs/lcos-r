@@ -109,7 +109,18 @@ python3 scripts/analyze_early.py results/p2-early results/p2-early/repeat313
 python3 scripts/analyze_state.py results/p2-state results/p2-state/repeat313
 ```
 
-## 10. 版本沿革
+## 10. P2 增量任务与最短性
+
+[主实验](P2-incremental-protocol.md)在两个任务族、三种规模上比较五种方案。每轮 780 个正常版本和 260 个背景对照，每种方案使用相同的版本，属于配对测量。1,000 对象时，联合方案对上一轮完整准备及每次重建同样索引的两个对照都通过。另计恢复与首次建表成本。单次新增跨界边即可使后续成本随依赖范围增长。
+
+[最短性补充实验](P2-minimum-protocol.md)源于故意遗漏捷径后回放仍能通过的反例。启用额外证明后，每轮纠正 65 个遗漏捷径的案例，192 个原计划最短的案例保持不变。另检查 4,511 个正常案例。各集合与此前的旧例和图测试有重叠。[结论](P2-incremental.md) · [复现](P2-incremental-method.md)
+
+```bash
+python3 scripts/analyze_incremental.py results/p2-incremental results/p2-incremental/repeat313
+python3 scripts/analyze_minimum.py results/p2-minimum results/p2-minimum/repeat313
+```
+
+## 11. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -122,5 +133,6 @@ python3 scripts/analyze_state.py results/p2-state results/p2-state/repeat313
 | P2 结构迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/b249043c891ae1f23bb4f6bd6927591b83c8c68f) | 对象替换的无解证明、独立复查与高对称性压力测试 |
 | P2 局部迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/440f3cc6f8b81e813721eeb45fc1cfcd1fa56033) | 允许任务对象集改变，分别测量依赖识别与迁移贡献 |
 | P2 提前筛选 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/53204bb62cec47a1d01393473cf4cafdf658627b) · [补充实验](https://github.com/YSystemLabs/lcos-r/commit/419056c84410616faa58d6a6ab0b44a815d3462f) | 分离稀疏输入、静态连接、具体目标反查和搜索状态大小的影响 |
+| P2 增量任务 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/9ef8daddc6263486517e2a41af4eb74f8fd310af) · [最短性](https://github.com/YSystemLabs/lcos-r/commit/34d7e9fa7e5fdc845d1314255f15b586fa5baa47) | 受控更新、独立源索引、恢复与遗漏捷径的反例 |
 
 旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。
