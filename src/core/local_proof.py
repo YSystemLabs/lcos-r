@@ -67,12 +67,13 @@ def _source_rules(world, facts, meter):
             add, delete = set(), set()
             for p in a.effects:
                 (delete if p.negated else add).add(world._fact(p, env))
-            if facts.isdisjoint(add) and facts.isdisjoint(delete):
+            if facts is not None and facts.isdisjoint(add) and facts.isdisjoint(delete):
                 continue
             yes, no = set(), set()
             for p in conditions:
                 (no if p.negated else yes).add(world._fact(p, env))
-            _require(yes <= facts and no <= facts, "missing_dependency")
+            if facts is not None:
+                _require(yes <= facts and no <= facts, "missing_dependency")
             yield Rule(a.name, values, frozenset(yes), frozenset(no),
                        frozenset(add), frozenset(delete))
 

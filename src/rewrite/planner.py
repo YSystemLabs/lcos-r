@@ -27,6 +27,10 @@ class Observation:
     sliced: bool = False
     schemas_visited: int = 0
     dfs_checks: int = 0
+    route: str = ""
+    route_ms: float = 0.0
+    omitted: int = 0
+    cache_hit: str = ""
     proof_status: str = ""
     proof_states: int = 0
     proof_rules: int = 0

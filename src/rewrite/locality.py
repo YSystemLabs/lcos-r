@@ -37,6 +37,33 @@ class _WriterIndex:
                 for symbol, _ in effects:
                     require(name in self._writers[sign, symbol], "incomplete signed index")
 
+    def revised(self, before, after):
+        """Patch a trusted immutable index using the two parsed domains."""
+        changed = {n for n in before.keys() | after.keys() if before.get(n) != after.get(n)}
+        if not changed:
+            return self
+        dependencies = dict(self._pre)
+        writers = dict(self._writers)
+        affected = {}
+        for name in sorted(changed):
+            if name in before:
+                del dependencies[name]
+                for output in set(_symbols(*before[name][3:5])):
+                    affected.setdefault(output, set(writers[output])).remove(name)
+            if name in after:
+                dependencies[name] = _symbols(*after[name][1:3])
+                for output in set(_symbols(*after[name][3:5])):
+                    affected.setdefault(output, set(writers.get(output, ()))).add(name)
+        for symbol, names in affected.items():
+            if names:
+                writers[symbol] = tuple(sorted(names))
+            else:
+                del writers[symbol]
+        index = object.__new__(_WriterIndex)
+        index._writers = MappingProxyType(writers)
+        index._pre = MappingProxyType(dependencies)
+        return index
+
     def select(self, actions, choices, goals, forbidden, obs):
         needed = _symbols(goals, forbidden)
         todo, seen, chosen, viability = list(needed), set(), set(), {}
@@ -73,6 +100,11 @@ class _TaskReference:
     def __init__(self, sig, task, guards):
         self._sig, self._task, self._guards = sig, task, guards
 
+    def cache_key(self):
+        def literals(group):
+            return frozenset((p.name, tuple(p.args), p.negated) for p in self._task[group])
+        return frozenset(self._task["objects"].items()), literals("init"), literals("goal")
+
     def interpreter(self):
         return Interpreter(self._sig, self._task, guard_index=self._guards)
 
@@ -107,7 +139,10 @@ class LocalSession(PlannerSession):
                     guards[name].append(constraint)
             self._guards = MappingProxyType({k: tuple(v) for k, v in guards.items()})
         if strategy in ("indexed", "always", "auto"):
-            self._index = _WriterIndex(self._parsed[3])
+            self._index = self._make_index()
+
+    def _make_index(self):
+        return _WriterIndex(self._parsed[3])
 
     def _prepare(self, task):
         if self._strategy == "p1":

@@ -86,6 +86,9 @@ class ProofSession(LocalSession):
     def _propose(self, problem, meter):
         return build_certificate(self._parsed, problem, self._version, meter)
 
+    def _on_certified(self, ref, proof):
+        """Only independently checked negatives reach this hook."""
+
     def _verify(self, ref, problem, mode, result, limit, obs):
         def remaining():
             return max(0, limit - obs.dfs_checks - obs.build_checks - obs.proof_checks)
@@ -117,5 +120,6 @@ class ProofSession(LocalSession):
             obs.fallback_ms = (perf_counter() - start) * 1000
             return checked
 
+        self._on_certified(ref, proof)
         obs.proof_status = "certified"
         return replace(result, status="unsolvable")
