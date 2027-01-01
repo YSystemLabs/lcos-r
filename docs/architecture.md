@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [技术笔记](../tech-note-0v3.md) · [实验证据](evidence.md) · [路线图](../ROADMAP.md)
 
-本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证路径另见第 6 至 8 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
+本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证路径另见第 6 至 9 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
 
 ## 一次请求经过哪些检查？
 
@@ -122,3 +122,9 @@ flowchart TD
 [TransferPlanner](../src/rewrite/transfer.py)使用第 7 节中的 `keep` 更新规则。先作废失效证明，再按保留证明建立候选索引。只有主搜索穷尽且精确键未命中时才寻找旧任务到新任务的对象对应。候选分组依赖类型与局部关系特征。[独立核对函数](../src/core/renaming.py)逐项检查双射、固定名字、全部有序初始文字及正负目标，未通过就继续寻找或重新证明。
 
 [GuidedTransferPlanner](../src/rewrite/guided_transfer.py)增加部分赋值时的关系检查，仍需同样的最终核对。`transfer_map` 记录实际使用的对应关系，`match_limit` 记录放弃匹配的原因。两者都保留原始证书和版本标识，正例继续逐步回放。[使用方法和边界](P2-transfer-method.md)
+
+## 9. 对象集变化后的局部证明迁移
+
+[PartialTransferPlanner](../src/rewrite/partial_transfer.py)是独立的实验入口。`reuse=False` 每次重做局部证明，`reuse=True` 还尝试匹配仍有资格的旧证据。两者都由[源模型](../src/core/support.py)重新查找所有可能影响目标及前提的动作绑定，覆盖增加的对象和子类型。只允许排除永久不满足的条件。旧证据不能代替新任务的范围检查。
+
+与第 8 节相比，双射范围缩小到证明涉及的对象，核对范围还包括全部保留的动作实例、正负前提和投影增删效果。`scope_objects` 是相关对象数，`build_checks` 记录候选绑定检查，`proof_checks` 记录局部状态转移检查。命中可以省去最后一项，但前两项仍需计算。[成立条件与复现](P2-local-transfer-method.md)

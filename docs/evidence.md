@@ -94,7 +94,11 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 
 [事前实验](P2-transfer-protocol.md)用独立全排列和手写版本变化表判断复用资格。两轮覆盖率、主计时及保护条件均通过。复测旧任务全更名反例，验证检查从 12,772 降至 3,980。额外对照显示预绑定完整遍历在小任务低重复率时仍有优势。[实验结果](P2-transfer.md) · [成立条件与复算](P2-transfer-method.md)
 
-## 8. 版本沿革
+## 8. P2 局部结构上的证明迁移
+
+[事前实验](P2-local-transfer-protocol.md)将迁移本身的收益与缩小验证范围的收益分开。两轮命中率均为 108/108。复用相对预绑定完整遍历通过耗时门槛，相对重做局部证明没有通过。另在 256 种新增站点连接中核实所有答案，额外改变装箱证明的难度。[实验结论](P2-local-transfer.md) · [复现](P2-local-transfer-method.md)
+
+## 9. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -105,5 +109,6 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 | P2 首项 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/ee3d7001ec0e7c550475645c7b3a0c5f035b8cb2) | 局部无解证明与源模型独立核对 |
 | P2 续验 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/1bf04a030a2305f899f6b1c4c3d8e238b745652b) | 预绑定完整对照、策略选择和跨版证明延续 |
 | P2 结构迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/b249043c891ae1f23bb4f6bd6927591b83c8c68f) | 对象替换的无解证明、独立复查与高对称性压力测试 |
+| P2 局部迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/440f3cc6f8b81e813721eeb45fc1cfcd1fa56033) | 允许任务对象集改变，分别测量依赖识别与迁移贡献 |
 
 旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。
