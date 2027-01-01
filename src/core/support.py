@@ -50,7 +50,7 @@ class SourceSupport:
         self._writers = dict(writers)
         self._source = source
 
-    def _bindings(self, world, action, pattern, values):
+    def _bindings(self, world, action, pattern, values, meter):
         # Only parameters fixed by the effect can be restricted here. Include
         # every legal value for the rest, including parameters absent in effects.
         env = {}
@@ -82,7 +82,7 @@ class SourceSupport:
                 continue
             facts.add(fact)
             for a, pattern, conditions in self._writers.get(fact[0], ()):
-                for args in self._bindings(world, a, pattern, fact[1]):
+                for args in self._bindings(world, a, pattern, fact[1], meter):
                     meter.charge()
                     if (a.name, args) in visited:
                         continue
@@ -109,7 +109,7 @@ class SourceSupport:
         names = {x for _, args in facts for x in args}
         names.update(x for r in rules for x in r.args)
         return Scope(frozenset((x, world.task["objects"][x]) for x in names),
-                     world.initial & facts, frozenset(yes), frozenset(no), frozenset(facts), projected)
+                     frozenset(world.initial & facts), frozenset(yes), frozenset(no), frozenset(facts), projected)
 
 
 def prove(scope, version, meter):

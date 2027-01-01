@@ -121,21 +121,25 @@ class Interpreter:
         self._invariants(nxt)
         return frozenset(nxt)
 
+    def _decode(self, index, text):
+        match = re.fullmatch(r"([a-z][a-z0-9_-]*)\(([^()]*)\)", text)
+        if not match or match[1] not in self.sig.A_t:
+            raise ReplayError(f"step {index}: unknown action {text}")
+        action = self.sig.A_t[match[1]]
+        args = [x.strip() for x in match[2].split(",")] if match[2] else []
+        if len(args) != len(action.parameters):
+            raise ReplayError(f"step {index}: bad arity")
+        env = {}
+        for p, x in zip(action.parameters, args):
+            if x not in self.domains[p.type_name]:
+                raise ReplayError(f"step {index}: {x} must have type {p.type_name}")
+            env[p.name] = x
+        return action, env
+
     def replay(self, plan, require_goal=True):
         state = self.initial
         for index, text in enumerate(plan, 1):
-            match = re.fullmatch(r"([a-z][a-z0-9_-]*)\(([^()]*)\)", text)
-            if not match or match[1] not in self.sig.A_t:
-                raise ReplayError(f"step {index}: unknown action {text}")
-            action = self.sig.A_t[match[1]]
-            args = [x.strip() for x in match[2].split(",")] if match[2] else []
-            if len(args) != len(action.parameters):
-                raise ReplayError(f"step {index}: bad arity")
-            env = {}
-            for p, x in zip(action.parameters, args):
-                if x not in self.domains[p.type_name]:
-                    raise ReplayError(f"step {index}: {x} must have type {p.type_name}")
-                env[p.name] = x
+            action, env = self._decode(index, text)
             state = self._advance(state, action, env)
             if state is None:
                 raise ReplayError(f"step {index}: precondition or guard failed for {text}")
@@ -145,7 +149,8 @@ class Interpreter:
 
     def reachability(self, max_checks=200000):
         """Return reachable / unreachable / unknown. Never infer absence from a cap."""
-        stack, visited = [self.initial], {self.initial}
+        initial = frozenset(self.initial)
+        stack, visited = [initial], {initial}
         self.reachability_checks = 0
         while stack:
             state = stack.pop()

@@ -145,7 +145,7 @@ class EarlySession(_Session):
         except TimeoutError:
             return Result("timeout")
 
-    def _join(self, problem, mode, obs, deadline, instance_limit):
+    def _join_inputs(self, problem, mode, obs, deadline):
         objects, initial, goal, forbidden = problem
         choices, actions = self._choose(mode, objects, goal, forbidden, obs)
         types = {x: self._parsed[1][t] for x, t in objects.items()}
@@ -153,6 +153,11 @@ class EarlySession(_Session):
                   for name, row in actions.items()}
         names = {p for terms in static.values() for p, _ in terms}
         relations = _Relations(initial, names, obs, deadline)
+        return choices, actions, types, static, relations
+
+    def _join(self, problem, mode, obs, deadline, instance_limit):
+        _, initial, goal, forbidden = problem
+        choices, actions, types, static, relations = self._join_inputs(problem, mode, obs, deadline)
         agenda = list(_signed(goal, forbidden)) if self._grounding == "early" else None
         moves, seen = [], set()
         for name, variables, values in _requests(actions, agenda):
@@ -199,4 +204,4 @@ class CompactSession(EarlySession):
         tracked = set(yes | no)
         for move in moves:
             tracked.update(*move[2:])
-        return initial.intersection(tracked)
+        return frozenset(initial.intersection(tracked))
