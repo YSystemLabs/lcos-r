@@ -1,8 +1,8 @@
 """Independent interpreter of the frozen, uncompiled model.
 
 No PDDL, search, rewrite or planner transition code is used here. The shared
-schema checker only rejects malformed inputs. Absence certificates exhaust
-the reachable states with a separate bounded DFS over source actions.
+schema checker only rejects malformed inputs. The default absence check is
+a bounded DFS over source actions. See local_proof for the opt-in P2 check.
 """
 from collections import defaultdict
 from dataclasses import dataclass
@@ -146,7 +146,7 @@ class Interpreter:
     def reachability(self, max_checks=200000):
         """Return reachable / unreachable / unknown. Never infer absence from a cap."""
         stack, visited = [self.initial], {self.initial}
-        checks = 0
+        self.reachability_checks = 0
         while stack:
             state = stack.pop()
             if self.goal(state):
@@ -154,9 +154,9 @@ class Interpreter:
             for a in self.sig.A_t.values():
                 domains = [sorted(self.domains[p.type_name]) for p in a.parameters]
                 for args in product(*domains):
-                    if checks >= max_checks:
+                    if self.reachability_checks >= max_checks:
                         return "unknown"
-                    checks += 1
+                    self.reachability_checks += 1
                     env = dict(zip((p.name for p in a.parameters), args))
                     nxt = self._advance(state, a, env)
                     if nxt is not None and nxt not in visited:

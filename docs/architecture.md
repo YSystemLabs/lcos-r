@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [技术笔记](../tech-note-0v3.md) · [实验证据](evidence.md) · [路线图](../ROADMAP.md)
 
-本页描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
+本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证路径另见第 6 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
 
 ## 一次请求经过哪些检查？
 
@@ -82,10 +82,28 @@ flowchart TD
 | [`PlannerSession`](../src/rewrite/planner.py) | P1 的 `mapping`、`demand`、`global`、`slice`、`full`。只有 `global` 和 `full` 先做全局重写 |
 | [`LocalSession`](../src/rewrite/locality.py) | P1.5 对照实验。显式选择版本复用、模板索引和对象裁剪。五组均无需先做全局重写 |
 
-早期 Pass 3 的签名级入口仍返回 `skipped`。P1 起的对象裁剪发生在任务会话的动作实例上。`RewriteArtifact.revalidate` 能从源模型保留旧任务并加入新测试重新编译。跨模型版本只重建受影响的部分，以及独立的局部无解证明，都属于[待验证工作](../ROADMAP.md)。
+早期 Pass 3 的签名级入口仍返回 `skipped`。P1 起的对象裁剪发生在任务会话的动作实例上。`RewriteArtifact.revalidate` 能从源模型保留旧任务并加入新测试重新编译。跨模型版本只重建受影响的部分仍属于[待验证工作](../ROADMAP.md)。
 
 ## 5. 读懂一次观测
 
 模板访问量 `schemas_visited`、生成量 `generated`、静态过滤后数量 `loaded`、交给搜索的数量 `kept`、搜索实际检查次数 `result.bindings` 和展开状态数 `result.expanded` 分别回答不同问题。同一实例会在多个状态下被反复检查。即使 `kept` 很小，也可能先付出很高的生成成本。
 
 可从[首页例子](../README.md)运行这条路径。[版本隔离与故障测试](../tests/test_p15.py)检查同名任务变更、旧版本隔离、错误计划和假无解。[小世界规格](../tests/test_world.py)另用手写规则核对许可与合法后继。原始记录的计时和字段口径见 [P1.5 复现说明](P1.5-method.md)。
+
+## 6. P2 的可选负例验收路径
+
+[ProofSession](../src/rewrite/proof.py)继承 `indexed` 的选择和搜索，只在候选搜索确实穷尽时尝试局部证明。原 `LocalSession` 仍使用完整源 DFS。图中只展示新增的无解判定分支。
+
+```mermaid
+flowchart TD
+    E["候选搜索穷尽"] --> P["构造局部状态集合"]
+    P -->|成功| C["从源模型核对动作与状态封闭性"]
+    P -->|预算不足或发现目标| F["用剩余额度完整遍历"]
+    C -->|检查通过| N["确认无解"]
+    C -->|证据不足| F
+    F -->|穷尽| N
+    F -->|找到解| R["记录误报并重试"]
+    F -->|超限| U["验证未完成"]
+```
+
+[独立检查器](../src/core/local_proof.py)不调用候选规划索引。`proof_status` 区分局部确认和退回完整验证，`primary_failure` 记录原规划路径的错误。两次尝试合计受到同一验证预算限制。详见[证明及数据字典](P2-method.md)。

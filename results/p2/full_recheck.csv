@@ -1,0 +1,10 @@
+task,n,budget,status,full_checks
+permit_0,14,2000000,unreachable,524288
+permit_1,14,2000000,unreachable,524288
+seal_0,14,2000000,unreachable,524288
+seal_1,14,2000000,unreachable,524288
+exclusive_0,14,2000000,unreachable,1114112
+exclusive_1,14,2000000,unreachable,557056
+chain_0,14,2000000,unreachable,557056
+chain_1,14,2000000,unreachable,835584
+side_device,12,2000000,unreachable,212992

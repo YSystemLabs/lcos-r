@@ -80,7 +80,13 @@ PY
 
 P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.5 会分别显示候选裁剪、同版复用、有解、无解和整体成本的判定。核对失败会抛出错误。重新采集实验见 [P1 方法](P1-method.md)和 [P1.5 方法](P1.5-method.md)。
 
-## 5. 版本沿革
+## 5. P2 首项的判定
+
+[事前方案](P2-protocol.md)要求无关增长组两次都至少节省 20%，各有 5/6 个或更多计时块更快。主运行与复跑在该组分别节省 91.3% 和 91.7%，均为 6/6。原负载零新增动作时没有稳定满足额外成本最多 10% 的要求，维持显式选择。这个收益集中在无关状态组合多的样例。
+
+[更强的完整验证对照](../results/p2/prebound.csv)提前绑定全部源动作时，局部方案在相关扩展组反而更慢。新增的八个超限负例均由[提高上限的独立遍历](../results/p2/full_recheck.csv)复核。覆盖改善不用于计算速度比。[实验报告](P2.md) · [复算说明](P2-method.md) · [原始记录](../results/p2/)
+
+## 6. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -88,5 +94,6 @@ P1 会打印 `False`，含义是完整重写没有达到默认启用条件。P1.
 | P0 | [a64dbb3](https://github.com/YSystemLabs/lcos-r/commit/a64dbb340b13cf9ab07f9f4728c9924343479016) | 修订源语义，建立可恢复编译、独立回放与负例验收 |
 | P1 | [e4fb71e](https://github.com/YSystemLabs/lcos-r/commit/e4fb71e142842d561bf7d9a942b75adb7deb7294) | 拆开全局重写、按需加载和对象裁剪的成本 |
 | P1.5 | [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) | 检验自动选择、版本复用和知识增长 |
+| P2 首项 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/ee3d7001ec0e7c550475645c7b3a0c5f035b8cb2) | 局部无解证明与源模型独立核对 |
 
-旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。下一阶段 P2 的状态以[现行路线图](../ROADMAP.md)为准。
+旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。

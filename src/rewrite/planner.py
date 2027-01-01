@@ -1,4 +1,4 @@
-"""Prepared P1 planners. All five arms use one typed BFS and one acceptance gate."""
+"""Prepared planners. P1/P1.5 use the default gate. P2 specializes only exhaustion."""
 import json
 from dataclasses import dataclass, field, replace
 from time import perf_counter
@@ -26,6 +26,15 @@ class Observation:
     primary_failure: str = ""
     sliced: bool = False
     schemas_visited: int = 0
+    dfs_checks: int = 0
+    proof_status: str = ""
+    proof_states: int = 0
+    proof_rules: int = 0
+    build_checks: int = 0
+    proof_checks: int = 0
+    build_ms: float = 0.0
+    check_ms: float = 0.0
+    fallback_ms: float = 0.0
     prepare_ms: float = 0.0
     select_ms: float = 0.0
     bfs_ms: float = 0.0
@@ -76,6 +85,9 @@ class PlannerSession:
     def _use_slice(self, mode, moves, initial, goal, forbidden):
         return mode in ("slice", "full")
 
+    def _verify(self, ref, problem, mode, result, limit, obs):
+        return verify_result(ref, result, limit, observation=obs)
+
     def _attempt(self, ref, problem, mode, obs, *, deadline, max_depth, nodes_limit,
                  instance_limit, verification_limit):
         objects, initial, goal, forbidden = problem
@@ -110,7 +122,7 @@ class PlannerSession:
                                  deadline=deadline, max_depth=max_depth, nodes_limit=nodes_limit)
         obs.bfs_ms += _ms(start)
         start = perf_counter()
-        checked = verify_result(ref, result, verification_limit)
+        checked = self._verify(ref, problem, mode, result, verification_limit, obs)
         obs.verify_ms += _ms(start)
         return checked
 

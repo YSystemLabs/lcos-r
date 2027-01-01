@@ -22,14 +22,19 @@ def plan_checked(reference: Reference, candidate, *, verification_limit=200000, 
     return replace(result, elapsed_ms=(perf_counter() - start) * 1000)
 
 
-def verify_result(reference, result, verification_limit=200000):
-    """Common acceptance gate for both raw and prepared planning paths."""
+def verify_result(reference, result, verification_limit=200000, *, observation=None):
+    """Default acceptance gate, including the complete DFS fallback for P2."""
     try:
         if result.status == "solved":
             reference.interpreter().replay(result.plan)
             result = replace(result, status="verified")
         elif result.status == "exhausted":
-            answer = reference.interpreter().reachability(verification_limit)
+            world = reference.interpreter()
+            try:
+                answer = world.reachability(verification_limit)
+            finally:
+                if observation is not None:
+                    observation.dfs_checks += world.reachability_checks
             verdict = {"reachable": "false_negative", "unreachable": "unsolvable",
                        "unknown": "verification_limit"}[answer]
             result = replace(result, status=verdict)
