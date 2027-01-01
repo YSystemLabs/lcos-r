@@ -1,0 +1,3 @@
+fault,veto,steps,after
+drop_forward_seed,false_negative,7,snapshot
+drop_backward_shortcut,nonminimal,2,snapshot
