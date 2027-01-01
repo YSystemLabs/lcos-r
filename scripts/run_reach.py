@@ -35,12 +35,12 @@ def run(model, frames, arm):
     return (end - start) / 1e6, times, observations
 
 
-def validate(frames, obs):
+def validate(frames, obs, *, allow_bypass=False):
     for row, o in zip(frames, obs, strict=True):
         check(row.expected(), o)
         require(o.build_checks + o.proof_checks + o.dfs_checks <= BUDGETS["verification_limit"],
                 "source budget")
-        require(not o.cache_hit and "bypass" not in (o.forward_mode, o.source_forward_mode),
+        require(not o.cache_hit and (allow_bypass or "bypass" not in (o.forward_mode, o.source_forward_mode)),
                 "unexpected proof reuse or forward bypass")
         if row.length is not None:
             require(o.proof_status == "minimum_proved", "missing shortest proof")

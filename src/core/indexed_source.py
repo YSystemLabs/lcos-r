@@ -72,16 +72,23 @@ class IndexedSource(SourceSupport):
 class _World(Interpreter):
     """The source owns its initial state and its type domains. Reads are serialized."""
 
-    def __init__(self, sig, task, guards, relations):
+    def __init__(self, sig, task, guards, relations, seed_names=None):
         super().__init__(sig, task, guard_index=guards)
         self.initial = set(self.initial)
         self.relations = relations
+        self.seed_names = seed_names
+        self.seeds = set() if seed_names is not None else None
         self.postings = defaultdict(set)
         for fact in self.initial:
             self._index(fact, True)
 
     def _index(self, fact, insert):
         name, args = fact
+        if self.seeds is not None and name in self.seed_names:
+            if insert:
+                self.seeds.add(fact)
+            else:
+                self.seeds.remove(fact)
         if name not in self.relations:
             return
         for i, value in [(None, None), *enumerate(args)]:
@@ -109,7 +116,7 @@ class SourceReference:
     """Negative proofs use the independent complete state. Positive replay reads source atoms."""
 
     def __init__(self, sig, task, guards, support):
-        self.world = _World(sig, task, guards, support.relations)
+        self.world = _World(sig, task, guards, support.relations, getattr(support, "seed_names", None))
         self.full_replay = bool(STATE_ROLES.intersection(sig.predicate_names()))
 
     def interpreter(self):

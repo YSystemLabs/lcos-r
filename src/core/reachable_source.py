@@ -26,13 +26,14 @@ class _Allowance:
 class ReachableSource(IndexedSource):
     """Saturate from source declarations. On any loss of a used premise, start afresh."""
 
-    def __init__(self, source, limit, incremental, *, probe=False):
+    def __init__(self, source, limit, incremental, *, probe=False, index_seeds=False):
         super().__init__(source)
         self.probe = probe
         self.limit = limit
         self.incremental = incremental
         self.adds = {base_name(source, e.name) for a in source.A_t.values()
                      for e in a.effects if not e.negated}
+        self.seed_names = self.adds if index_seeds else None
         self.conditions = {}
         self.triggers = defaultdict(list)
         self.unconditional = []
@@ -114,7 +115,7 @@ class ReachableSource(IndexedSource):
             self.required.clear()
             self.forbidden.clear()
             pending.clear()
-            for atom in world.initial:
+            for atom in world.initial if self.seed_names is None else world.seeds:
                 work.charge()
                 if atom[0] in self.adds:
                     self.reached.add(atom)

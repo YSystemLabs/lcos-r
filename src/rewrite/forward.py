@@ -93,7 +93,8 @@ class Forward:
             self._fire(name, variables, args)
 
     def _initial(self):
-        for atom in self.index.initial:
+        seeds = self.index.seeds
+        for atom in self.index.initial if seeds is None else seeds:
             self.charge()
             if atom[0] in self.growing:
                 self._record(atom)

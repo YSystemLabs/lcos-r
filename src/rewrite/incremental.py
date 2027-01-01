@@ -50,11 +50,18 @@ class _PlanningIndex:
                        for name, row in solver._parsed[3].items()}
         self.rows = {p: set() for terms in self.static.values() for p, _ in terms}
         self.columns = defaultdict(set)
+        self.seed_names = getattr(solver, "seed_names", None)
+        self.seeds = set() if self.seed_names is not None else None
         self.initial = set(check_task(solver._source, task))
         for name, args in self.initial:
             self._write(name, args, True)
 
     def _write(self, name, args, insert):
+        if self.seeds is not None and name in self.seed_names:
+            if insert:
+                self.seeds.add((name, args))
+            else:
+                self.seeds.remove((name, args))
         if name not in self.rows:
             return
         if insert:

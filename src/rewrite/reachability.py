@@ -10,12 +10,18 @@ class _ReachEngine(_Engine):
     def __init__(self, model, strategy, limit, require_shortest):
         super().__init__(model, "both", require_shortest)
         incremental = strategy != "rebuild"
-        self.probe = strategy == "auto"
+        bounded = strategy == "bounded"
+        self.probe = strategy in ("auto", "bounded")
+        if bounded:
+            limit = min(limit, 64)
         self.forward = None
         if strategy != "source_only":
             self.forward = Forward(self._parsed[3], self._writes, limit, incremental)
+            if bounded:
+                self.seed_names = self.forward.growing
         if strategy != "plan_only":
-            self._support = ReachableSource(self._source, limit, incremental, probe=self.probe)
+            self._support = ReachableSource(self._source, limit, incremental, probe=self.probe,
+                                            index_seeds=bounded)
 
     def reset(self):
         super().reset()
@@ -60,6 +66,7 @@ class ReachabilitySession(IncrementalSession):
     """The existing load/apply/plan/invalidate contract, with independent reachability."""
 
     def __init__(self, model, strategy="delta", *, forward_limit=40000, require_shortest=True):
-        require(strategy in ("delta", "rebuild", "auto", "source_only", "plan_only"), "unknown strategy")
+        require(strategy in ("delta", "rebuild", "auto", "bounded", "source_only", "plan_only"),
+                "unknown strategy")
         require(type(forward_limit) is int and forward_limit >= 0, "invalid forward budget")
         self._initialize(_ReachEngine(model, strategy, forward_limit, require_shortest))

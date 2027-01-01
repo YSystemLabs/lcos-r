@@ -25,11 +25,14 @@ from src.experiment.transfer_cases import graphs
 from src.rewrite.reachability import ReachabilitySession
 
 
-def observe(model, task, obs, counts, oracle=None):
+def observe(model, task, obs, counts, oracle=None, *, cap=None):
     check(task, obs)
     w = Reference.capture(model, task).interpreter()
-    require(not obs.cache_hit and "bypass" not in (obs.forward_mode, obs.source_forward_mode),
-            "unexpected reuse or bypass")
+    require(not obs.cache_hit, "unexpected reuse")
+    if cap is None:
+        require("bypass" not in (obs.forward_mode, obs.source_forward_mode), "unexpected bypass")
+    else:
+        require(max(obs.forward_checks, obs.source_forward_checks) <= cap, "side exceeded cap")
     if oracle:
         require(oracle(w) == task.get("expected_length"), "length oracle")
     if obs.result.status == "verified":
@@ -43,14 +46,14 @@ def observe(model, task, obs, counts, oracle=None):
                   source_skip=int(obs.source_forward_mode == "backward"))
 
 
-def audit():
+def audit(arm="auto", *, cap=None):
     model, old = source_model()
     for group, m, tasks in (("old", model, old), ("heldout", model, heldout()),
                             ("switch", switches(), worlds())):
-        solver, counts = ReachabilitySession(m, "auto"), Counter()
+        solver, counts = ReachabilitySession(m, arm), Counter()
         for task in tasks:
             rev = solver.load(task)
-            observe(m, task, solver.plan(rev, **BUDGETS), counts)
+            observe(m, task, solver.plan(rev, **BUDGETS), counts, cap=cap)
         yield dict(group=group, **counts)
     for group, pairs in (("attachments", ((m, task) for m, _, task in attachments())),
                          ("directed", graphs())):
@@ -58,19 +61,19 @@ def audit():
         for i, (m, task) in enumerate(pairs):
             current = set(task["init"])
             if i == 0:
-                solver = ReachabilitySession(m, "auto")
+                solver = ReachabilitySession(m, arm)
                 rev = solver.load(task)
             else:
                 rev = solver.apply(rev, add=current - previous, remove=previous - current)
             previous = current
-            observe(m, task, solver.plan(rev, **BUDGETS), counts, distance)
+            observe(m, task, solver.plan(rev, **BUDGETS), counts, distance, cap=cap)
         yield dict(group=group, **counts)
     m, frames = guarded()
     counts = Counter()
-    _, _, obs = run(m, frames, "auto")
+    _, _, obs = run(m, frames, arm)
     validate(frames, obs)
     for row, o in zip(frames, obs, strict=True):
-        observe(m, row.expected(), o, counts)
+        observe(m, row.expected(), o, counts, cap=cap)
     yield dict(group="guarded", **counts)
 
 
