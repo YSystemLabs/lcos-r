@@ -62,6 +62,8 @@ class Observation:
     source_forward_mode: str = ""
     source_forward_checks: int = 0  # Included in build_checks.
     source_forward_facts: int = 0
+    probe_generated: int = 0  # Already included in generated.
+    probe_checks: int = 0  # Already included in build_checks.
 
 
 def _ms(start):

@@ -12,9 +12,9 @@ class _Stop(Exception):
 class _Allowance:
     """Sub-budget charged against the existing source-verification allowance."""
 
-    def __init__(self, meter, cap):
+    def __init__(self, meter, cap, divisor=3):
         self.meter = meter
-        self.remaining = min(cap, max(0, (meter.limit - meter.spent) // 3))
+        self.remaining = min(cap, max(0, (meter.limit - meter.spent) // divisor))
 
     def charge(self):
         if self.remaining <= 0:
@@ -26,8 +26,9 @@ class _Allowance:
 class ReachableSource(IndexedSource):
     """Saturate from source declarations. On any loss of a used premise, start afresh."""
 
-    def __init__(self, source, limit, incremental):
+    def __init__(self, source, limit, incremental, *, probe=False):
         super().__init__(source)
+        self.probe = probe
         self.limit = limit
         self.incremental = incremental
         self.adds = {base_name(source, e.name) for a in source.A_t.values()
@@ -131,6 +132,20 @@ class ReachableSource(IndexedSource):
         if self.context is None or world.sig is not self._source:
             return super().extract(world, meter)
         version, change, obs = self.context
+        if self.probe:
+            # The source decides for itself. A completed probe is an ordinary
+            # unfiltered scope. Never use the partial output of an aborted one.
+            before = meter.spent
+            try:
+                full = super().extract(world, _Allowance(meter, 32, divisor=1))
+            except _Stop:
+                pass
+            else:
+                obs.source_forward_mode = "backward"
+                self.clear()
+                return full
+            finally:
+                obs.probe_checks += meter.spent - before
         start = meter.spent
         try:
             self._saturate(world, _Allowance(meter, self.limit), version, change, obs)

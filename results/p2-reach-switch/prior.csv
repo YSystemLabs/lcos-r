@@ -1,0 +1,7 @@
+group,cases,positive,negative,planner_skip,source_skip
+old,71,56,15,53,29
+heldout,32,28,4,20,17
+switch,312,180,132,312,228
+attachments,256,96,160,256,256
+directed,4096,3072,1024,4096,4096
+guarded,6,3,3,6,6
