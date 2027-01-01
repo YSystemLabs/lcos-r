@@ -52,6 +52,7 @@ class Observation:
     bfs_ms: float = 0.0
     verify_ms: float = 0.0
     recovery_ms: float = 0.0  # Subset of total time. Never add it a second time.
+    join_probes: int = 0  # Rows tested for matches, excluding index construction.
 
 
 def _ms(start):
@@ -100,33 +101,41 @@ class PlannerSession:
     def _verify(self, ref, problem, mode, result, limit, obs):
         return verify_result(ref, result, limit, observation=obs)
 
+    def _select_moves(self, problem, mode, obs, deadline, instance_limit):
+        """Return a reusable tuple or a budget result before search."""
+        objects, initial, goal, forbidden = problem
+        choices, actions = self._choose(mode, objects, goal, forbidden, obs)
+        moves = []
+        for move in ground_actions(actions, choices):
+            if perf_counter() >= deadline:
+                return Result("timeout")
+            if obs.generated >= instance_limit:
+                return Result("instance_limit")
+            obs.generated += 1
+            if mode != "mapping":
+                # Only facts with no writer anywhere in the domain are static.
+                if any(x[0] not in self._writes and x not in initial for x in move[2]):
+                    continue
+                if any(x[0] not in self._writes and x in initial for x in move[3]):
+                    continue
+            moves.append(move)
+        moves = tuple(moves)
+        obs.loaded += len(moves)
+        if self._use_slice(mode, moves, initial, goal, forbidden):
+            obs.sliced = True
+            moves = relevance.ground_slice(moves, goal, forbidden)
+        obs.kept += len(moves)
+        obs.active_objects = len({x for move in moves for x in move[1]})
+        return moves
+
     def _attempt(self, ref, problem, mode, obs, *, deadline, max_depth, nodes_limit,
                  instance_limit, verification_limit):
-        objects, initial, goal, forbidden = problem
+        _, initial, goal, forbidden = problem
         start = perf_counter()
         try:
-            choices, actions = self._choose(mode, objects, goal, forbidden, obs)
-            moves = []
-            for move in ground_actions(actions, choices):
-                if perf_counter() >= deadline:
-                    return Result("timeout")
-                if obs.generated >= instance_limit:
-                    return Result("instance_limit")
-                obs.generated += 1
-                if mode != "mapping":
-                    # Only facts with no writer anywhere in the domain are static.
-                    if any(x[0] not in self._writes and x not in initial for x in move[2]):
-                        continue
-                    if any(x[0] not in self._writes and x in initial for x in move[3]):
-                        continue
-                moves.append(move)
-            moves = tuple(moves)
-            obs.loaded += len(moves)
-            if self._use_slice(mode, moves, initial, goal, forbidden):
-                obs.sliced = True
-                moves = relevance.ground_slice(moves, goal, forbidden)
-            obs.kept += len(moves)
-            obs.active_objects = len({x for move in moves for x in move[1]})
+            moves = self._select_moves(problem, mode, obs, deadline, instance_limit)
+            if isinstance(moves, Result):
+                return moves
         finally:
             obs.select_ms += _ms(start)
         start = perf_counter()
