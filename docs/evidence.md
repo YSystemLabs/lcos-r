@@ -120,7 +120,19 @@ python3 scripts/analyze_incremental.py results/p2-incremental results/p2-increme
 python3 scripts/analyze_minimum.py results/p2-minimum results/p2-minimum/repeat313
 ```
 
-## 11. 版本沿革
+## 11. P2 正向可达性与独立验证
+
+[主实验](P2-reach-protocol.md)每轮离线核对 5,709 个版本，含 936 个流式任务。逐次核对完整正向闭包、规划动作与源侧投影。1,000 站点无信号长链接入目标时，从 998 个动作和 998 条源规则降到各 7 项。正向增量维护相对反查、相对逐次重算的两项整批门槛均通过。额外模拟漏掉初始信号和遗漏捷径，两种错误均被纠正。
+
+[按需试验](P2-reach-switch-protocol.md)每轮 468 个流式版本，另测 4,773 个历史、小图和动态守卫版本。[限额试验](P2-reach-budget-protocol.md)每轮 780 个流式版本，另测同一组 4,773 例。后两次均由上一次的反例触发。延续使用的模型和输入结构不能当作独立领域验证。限额试验在两个规模的 17 个候选上通过门槛，却在大量孤立信号上错过裁剪，耗时为按需方案的 8.2 至 8.7 倍。[结果表与判定](P2-reach.md) · [程序与原始记录](P2-reach-method.md)
+
+```bash
+python3 scripts/analyze_reach.py results/p2-reach results/p2-reach/repeat313
+python3 scripts/analyze_reach_switch.py results/p2-reach-switch results/p2-reach-switch/repeat313
+python3 scripts/analyze_reach_budget.py results/p2-reach-budget results/p2-reach-budget/repeat313
+```
+
+## 12. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -134,5 +146,6 @@ python3 scripts/analyze_minimum.py results/p2-minimum results/p2-minimum/repeat3
 | P2 局部迁移 | [方案与生成器](https://github.com/YSystemLabs/lcos-r/commit/440f3cc6f8b81e813721eeb45fc1cfcd1fa56033) | 允许任务对象集改变，分别测量依赖识别与迁移贡献 |
 | P2 提前筛选 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/53204bb62cec47a1d01393473cf4cafdf658627b) · [补充实验](https://github.com/YSystemLabs/lcos-r/commit/419056c84410616faa58d6a6ab0b44a815d3462f) | 分离稀疏输入、静态连接、具体目标反查和搜索状态大小的影响 |
 | P2 增量任务 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/9ef8daddc6263486517e2a41af4eb74f8fd310af) · [最短性](https://github.com/YSystemLabs/lcos-r/commit/34d7e9fa7e5fdc845d1314255f15b586fa5baa47) | 受控更新、独立源索引、恢复与遗漏捷径的反例 |
+| P2 正向可达性 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/89fbf308b8cf24586fa92780a815332edebc92bd) · [按需](https://github.com/YSystemLabs/lcos-r/commit/a2238f64cab0611d44cb853f5823b32312eefa7c) · [限额](https://github.com/YSystemLabs/lcos-r/commit/69cdbbf031b4809f26d79ed52aa56594020759cc) | 无信号旁链、环路撤销、两端独立停止与多信号反例 |
 
 旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。

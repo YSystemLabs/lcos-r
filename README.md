@@ -4,7 +4,7 @@
 
 LCOS-R 用有限的机器人规划任务研究这个问题。系统保存完整的参考模型，根据本次目标反查可能有用的动作和前提，必要时再筛选具体对象上的动作。找到计划后，独立解释器用原模型逐步检查。全局重写保留为可选的对照方案。
 
-**当前进度**　[P2 增量任务与独立验证](docs/P2-incremental.md)已完成。在受控的 1,000 对象任务流上，含首次建表的 13 次请求总耗时，站点降低约 92%，装箱降低约 79% 至 80%。一次新连接也可能把近千个对象带进分析范围。补充实验已能独立纠正漏掉的捷径。增量会话和最短性证明均显式启用。[接口与复现](docs/P2-incremental-method.md)
+**当前进度**　[P2 正向可达性与独立验证](docs/P2-reach.md)已完成三组对照。在 1,000 站点的无信号旁链上，规划动作和独立源规则分别从 998 项降到 7 项，13 次请求合计耗时降低约 91%。在反复通断的混合流上，限制正向尝试能减少维护成本。大量孤立信号则会使这个上限提前耗尽。各策略均显式启用。[可运行示例与复现](docs/P2-reach-method.md)
 
 [研究动机](thinking-philosophy.md) · [理论与适用条件](tech-note-0v3.md) · [代码架构](docs/architecture.md) · [实验证据](docs/evidence.md) · [研究路线图](ROADMAP.md)
 
@@ -55,7 +55,8 @@ for strategy in ("indexed", "auto"):
 | [P2 结构迁移](docs/P2-transfer.md) | 对象名称不同也能复用受保护的无解证据。获得证据和复用证据的成本不同 | 只在已核对完整双射和版本有效性时允许迁移 |
 | [P2 局部迁移](docs/P2-local-transfer.md) | 对象总数可变时，重新核对新写入者后，未变化的局部证明可复用 | 优先减少无关工作量。昂贵的证明才更值得尝试复用 |
 | [P2 提前筛选](docs/P2-early.md) | 目标反查可减少无关动作。搜索时保留无关事实仍会产生复制成本 | 拆开动作与状态的成本，继续验证输入和源侧检查的增量维护 |
-| [P2 增量任务](docs/P2-incremental.md) | 规划输入和独立源索引均可随受控写入更新。合法计划也可能漏掉更短路径 | 维护权威版本，按需证明最短性。下一项检验单次更新造成大范围依赖的反例 |
+| [P2 增量任务](docs/P2-incremental.md) | 规划输入和独立源索引均可随受控写入更新。合法计划也可能漏掉更短路径 | 维护权威版本，按需证明最短性。单条新增连接也可能引入大量依赖 |
+| [P2 正向可达性](docs/P2-reach.md) | 排除没有初始来源的依赖后，无关活跃旁链仍可能使正向维护过慢 | 两端独立决定是否展开。保留孤立信号和预算耗尽的反例 |
 
 这里的模型由人工给定，任务分类参考 [AgiBot World](https://huggingface.co/agibot-world)。实验覆盖有限对象、确定性动作和单位代价搜索。自动选择已有动作与从交互中学习新概念是两个问题。后者以及物理机器人执行均未验证。
 
@@ -63,6 +64,9 @@ for strategy in ("indexed", "auto"):
 
 ```bash
 python3 -m unittest discover -q
+python3 scripts/analyze_reach.py results/p2-reach results/p2-reach/repeat313
+python3 scripts/analyze_reach_switch.py results/p2-reach-switch results/p2-reach-switch/repeat313
+python3 scripts/analyze_reach_budget.py results/p2-reach-budget results/p2-reach-budget/repeat313
 python3 scripts/analyze_incremental.py results/p2-incremental results/p2-incremental/repeat313
 python3 scripts/analyze_minimum.py results/p2-minimum results/p2-minimum/repeat313
 python3 scripts/analyze_early.py results/p2-early results/p2-early/repeat313
@@ -74,7 +78,7 @@ PYTHONHASHSEED=0 python3 scripts/run_p2.py --out results/v2/repeat2
 python3 scripts/analyze_p2.py --out results/v2/repeat2
 ```
 
-单元测试后的七条复算命令读取各自的实验记录，后两条将首项计时和判定写到独立目录。只想从已提交的数据复算结论，可用 [P1 和 P1.5 只读复算命令](docs/evidence.md)或 [P2 只读复算命令](docs/P2-method.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
+单元测试后的十条复算命令读取各自的实验记录，后两条将首项计时和判定写到独立目录。只想从已提交的数据复算结论，可用 [P1 和 P1.5 只读复算命令](docs/evidence.md)或 [P2 只读复算命令](docs/P2-method.md)。P1 与 P1.5 使用不同的排序和计时口径，比较时请使用各自的对照组。
 
 | 阶段 | 方案与方法 | 数据 |
 |---|---|---|
@@ -87,5 +91,6 @@ python3 scripts/analyze_p2.py --out results/v2/repeat2
 | P2 局部迁移 | [事前方案](docs/P2-local-transfer-protocol.md) · [复现](docs/P2-local-transfer-method.md) | [主实验](results/p2-local-transfer/) · [复跑](results/p2-local-transfer/repeat313/) |
 | P2 提前筛选 | [主方案](docs/P2-early-protocol.md) · [状态投影补充方案](docs/P2-state-protocol.md) · [复现](docs/P2-early-method.md) | [实例化](results/p2-early/) · [状态投影](results/p2-state/) |
 | P2 增量任务 | [主方案](docs/P2-incremental-protocol.md) · [最短性](docs/P2-minimum-protocol.md) · [复现](docs/P2-incremental-method.md) | [增量任务](results/p2-incremental/) · [最短性](results/p2-minimum/) |
+| P2 正向可达性 | [主方案](docs/P2-reach-protocol.md) · [按需试验](docs/P2-reach-switch-protocol.md) · [限额试验](docs/P2-reach-budget-protocol.md) · [复现](docs/P2-reach-method.md) | [主实验](results/p2-reach/) · [按需](results/p2-reach-switch/) · [限额](results/p2-reach-budget/) |
 
 早期的 Phase 1、Phase 2 属于 v0.1 的历史实验，请按版本区分它们和当前的 P1、P2。[版本沿革与旧资料](docs/evidence.md)说明了当时的假设、修正原因及复现入口。
