@@ -22,7 +22,7 @@ from src.rewrite.planner import Observation
 from src.rewrite.reachability import ReachabilitySession
 
 
-def audit():
+def audit(strategy="terminal"):
     for group, pairs in (("single", graphs()), ("moving", graphs()),
                          ("cold_single", graphs()), ("cold_moving", graphs()),
                          ("attachments", ((m, t) for m, _, t in attachments()))):
@@ -38,7 +38,7 @@ def audit():
             require(d == task.get("expected_length"), "graph oracle")
             now = set(task["init"])
             if i == 0:
-                s = ReachabilitySession(m, "terminal")
+                s = ReachabilitySession(m, strategy)
                 e = s._engine
                 # Suppress just the short reverse probe so these tiny graphs
                 # exercise the new code. Keep both 64-operation caps.

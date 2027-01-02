@@ -79,6 +79,14 @@ class Observation:
     source_terminal_rows: int = 0
     terminal_skips: int = 0
     source_terminal_skips: int = 0
+    group_reads: int = 0  # Single-successor membership lookups during preparation.
+    source_group_reads: int = 0
+    group_checks: int = 0  # Endpoint decisions charged against positive propagation.
+    source_group_checks: int = 0
+    group_hits: int = 0
+    source_group_hits: int = 0
+    resumed: int = 0  # Prefix already charged to generated / build_checks.
+    source_resumed: int = 0
 
 
 def _ms(start):

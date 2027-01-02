@@ -134,3 +134,4 @@ class SourceTriggers:
             w.starts = set()
         self.reviewed = len(affected)
         w.starts.update(fact for fact in affected if fact in w.seeds and self._needed(w, fact))
+        return affected

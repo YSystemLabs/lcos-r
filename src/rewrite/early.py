@@ -155,7 +155,10 @@ class EarlySession(_Session):
         relations = _Relations(initial, names, obs, deadline)
         return choices, actions, types, static, relations
 
-    def _join(self, problem, mode, obs, deadline, instance_limit, *, possible=None):
+    def _join(self, problem, mode, obs, deadline, instance_limit, *, possible=None, pause=None):
+        # At a soft boundary the caller may restart with a completed filter.
+        # Otherwise the very same generator, agenda, seen set and prefix continue.
+        boundary = obs.generated + 16 if pause is not None else None
         _, initial, goal, forbidden = problem
         choices, actions, types, static, relations = self._join_inputs(problem, mode, obs, deadline)
         agenda = list(_signed(goal, forbidden)) if self._grounding == "early" else None
@@ -174,6 +177,11 @@ class EarlySession(_Session):
                     continue
                 if obs.generated >= instance_limit:
                     return Result("instance_limit")
+                if pause is not None and obs.generated == boundary:
+                    replacement = pause()
+                    if replacement is not None:
+                        return replacement
+                    pause = None
                 obs.generated += 1
                 seen.add((name, args))
                 env = dict(zip(params, args, strict=True))

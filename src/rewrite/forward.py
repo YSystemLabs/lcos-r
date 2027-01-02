@@ -112,11 +112,14 @@ class Forward:
         return True
 
     def _initial(self, obs):
-        seeds = getattr(self.index, "starts", self.index.seeds)
-        for atom in self.index.initial if seeds is None else seeds:
-            self.charge()
-            if atom[0] in self.growing and (self.pattern is None or not self._terminal(atom, obs)):
-                self._record(atom)
+        if hasattr(self.index, "leaves"):
+            self.index.leaves.classify(self, obs)
+        else:
+            seeds = getattr(self.index, "starts", self.index.seeds)
+            for atom in self.index.initial if seeds is None else seeds:
+                self.charge()
+                if atom[0] in self.growing and (self.pattern is None or not self._terminal(atom, obs)):
+                    self._record(atom)
         for name in self.start:
             self._fire(name)
 

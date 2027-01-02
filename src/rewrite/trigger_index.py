@@ -109,3 +109,4 @@ class PlannerTriggers:
                 index.starts.add(seed)
             else:
                 index.starts.discard(seed)
+        return todo

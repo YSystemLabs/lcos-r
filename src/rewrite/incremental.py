@@ -160,7 +160,7 @@ class _Engine(CompactSession):
         if self.fast_source and mode != "mapping" and result.status == "solved":
             replay = ref.for_plan(result.plan)
         checked = super()._verify(replay, problem, mode, result, limit, obs)
-        if self.require_shortest and checked.status == "verified":
+        if self.require_shortest and checked.status == "verified" and obs.proof_status != "witness_repaired":
             return confirm_minimum(ref, self._support, checked, limit, obs)
         return checked
 
@@ -201,6 +201,8 @@ class IncrementalSession:
             self._store.expect(revision)
             obs = self._engine.plan(self._store, **budgets)
             obs.route = self._engine.route
-            if obs.primary_failure or obs.result.status == "uncertified":
+            if (obs.primary_failure or obs.result.status == "uncertified"
+                    or (getattr(self._engine, "repair_projected", False)
+                        and obs.proof_status == "projected_goal")):
                 self._engine.reset()
             return obs

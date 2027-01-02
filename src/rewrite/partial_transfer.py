@@ -4,6 +4,7 @@ from dataclasses import replace
 from time import perf_counter
 
 from src.core.local_proof import Inconclusive, Meter
+from src.core.minimum import replay_projected_goal
 from src.core.reference import ReplayError
 from src.core.support import SourceSupport, corresponding, prove
 from src.rewrite.guided_transfer import extend
@@ -18,6 +19,7 @@ class _Session(LocalSession):
         self._support = SourceSupport(self._source)
         self._version = object()
         self._reuse = reuse
+        self.repair_depth = None
         self._evidence = []
         self._buckets = defaultdict(list)
         if previous is not None and reuse:
@@ -67,6 +69,7 @@ class _Session(LocalSession):
         if result.status != "exhausted" or mode == "mapping":
             return super()._verify(ref, problem, mode, result, remaining(), obs)
         meter = Meter(remaining() // 2)
+        scope = None
         try:
             start = perf_counter()
             try:
@@ -100,6 +103,12 @@ class _Session(LocalSession):
             return replace(result, status="unsolvable")
         except (Inconclusive, ReplayError) as exc:
             obs.proof_status = str(exc)
+            if scope is not None and self.repair_depth is not None and str(exc) == "projected_goal":
+                witness = replay_projected_goal(ref, scope, self.repair_depth, meter, obs)
+                if witness is not None:
+                    obs.primary_failure = "false_negative"
+                    obs.proof_status = "witness_repaired"
+                    return replace(result, status="verified", plan=witness)
             start = perf_counter()
             checked = super()._verify(ref, problem, mode, result, remaining(), obs)
             obs.fallback_ms = (perf_counter() - start) * 1000

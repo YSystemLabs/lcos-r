@@ -23,12 +23,35 @@ class _Allowance:
         self.remaining -= 1
 
 
+class _Refilter(Exception):
+    """Discard an unfiltered prefix only after forward saturation succeeded."""
+
+
+class _ProbeMeter:
+    """Pause the original source iterator immediately before its 33rd charge."""
+
+    def __init__(self, meter, attempt):
+        self.meter, self.attempt = meter, attempt
+        self.remaining = 32
+
+    def charge(self):
+        if self.remaining == 0:
+            self.remaining = -1
+            possible = self.attempt()
+            if possible is not None:
+                raise _Refilter(possible)
+        self.meter.charge()
+        if self.remaining > 0:
+            self.remaining -= 1
+
+
 class ReachableSource(IndexedSource):
     """Saturate from source declarations. On any loss of a used premise, start afresh."""
 
     def __init__(self, source, limit, incremental, *, probe=False, index_seeds=False):
         super().__init__(source)
         self.probe = probe
+        self.resume = False
         self.pattern = None
         self.limit = limit
         self.incremental = incremental
@@ -121,26 +144,31 @@ class ReachableSource(IndexedSource):
             self.forbidden.clear()
             self.omitted = False
             pending.clear()
-            if self.pattern is not None:
-                symbol, edge, index = self.pattern
-                goals = {world._fact(p, {}) for p in world.task["goal"]}
-            initial = world.initial if self.seed_names is None else world.seeds
-            for atom in getattr(world, "starts", initial):
-                work.charge()
-                if self.pattern is not None and atom[0] == symbol:
-                    for pair in world.postings.get((edge, index, atom[1][0]), ()):
-                        work.charge()
-                        obs.source_terminal_rows += 1
-                        end = pair[1 - index]
-                        if (symbol, (end,)) in goals or world.postings.get((edge, index, end)):
-                            break
-                    else:
-                        self.omitted = True
-                        obs.source_terminal_skips += 1
-                        continue
-                if atom[0] in self.adds:
+            if hasattr(world, "leaves"):
+                for atom in world.leaves.origins(world, work, self, obs):
                     self.reached.add(atom)
                     pending.append((True, atom))
+            else:
+                if self.pattern is not None:
+                    symbol, edge, index = self.pattern
+                    goals = {world._fact(p, {}) for p in world.task["goal"]}
+                initial = world.initial if self.seed_names is None else world.seeds
+                for atom in getattr(world, "starts", initial):
+                    work.charge()
+                    if self.pattern is not None and atom[0] == symbol:
+                        for pair in world.postings.get((edge, index, atom[1][0]), ()):
+                            work.charge()
+                            obs.source_terminal_rows += 1
+                            end = pair[1 - index]
+                            if (symbol, (end,)) in goals or world.postings.get((edge, index, end)):
+                                break
+                        else:
+                            self.omitted = True
+                            obs.source_terminal_skips += 1
+                            continue
+                    if atom[0] in self.adds:
+                        self.reached.add(atom)
+                        pending.append((True, atom))
             for a in self.unconditional:
                 self._derive(world, a, (), (), work, pending)
         while pending:
@@ -154,6 +182,26 @@ class ReachableSource(IndexedSource):
         if self.context is None or world.sig is not self._source:
             return super().extract(world, meter)
         version, change, obs = self.context
+        if self.probe and self.resume:
+            def attempt():
+                possible = self._possible(world, meter, version, change, obs)
+                if possible is None:
+                    obs.source_resumed += 32
+                return possible
+
+            probe = _ProbeMeter(meter, attempt)
+            try:
+                full = super().extract(world, probe)
+            except _Refilter as exc:
+                possible, = exc.args
+            else:
+                if probe.remaining >= 0:
+                    obs.source_forward_mode = "backward"
+                    self.clear()
+                return full
+            finally:
+                obs.probe_checks += 32 - max(probe.remaining, 0)
+            return super().extract(world, meter, possible=possible)
         if self.probe:
             # The source decides for itself. A completed probe is an ordinary
             # unfiltered scope. Never use the partial output of an aborted one.
@@ -168,6 +216,10 @@ class ReachableSource(IndexedSource):
                 return full
             finally:
                 obs.probe_checks += meter.spent - before
+        possible = self._possible(world, meter, version, change, obs)
+        return super().extract(world, meter, possible=possible)
+
+    def _possible(self, world, meter, version, change, obs):
         start = meter.spent
         try:
             self._saturate(world, _Allowance(meter, self.limit), version, change, obs)
@@ -185,4 +237,4 @@ class ReachableSource(IndexedSource):
                 return fact in world.initial or fact in self.reached
         finally:
             obs.source_forward_checks += meter.spent - start
-        return super().extract(world, meter, possible=possible)
+        return possible

@@ -69,3 +69,26 @@ def confirm_minimum(reference, support, result, limit, obs):
     except ReplayError as exc:
         obs.proof_status = "minimum_inconclusive"
         return replace(result, status="uncertified", reason=str(exc), plan=())
+
+
+def replay_projected_goal(reference, scope, depth, meter, obs):
+    """Try to turn a refuted negative proof into a shortest legal witness.
+
+    The scope contains a projection of every legal trajectory. Its first BFS
+    solution is a lower bound only. Full source replay is mandatory.
+    """
+    start = perf_counter()
+    before = meter.spent
+    try:
+        witness = _shorter(scope, depth + 1, meter, obs)
+        if witness is None:
+            return None
+        world = reference.interpreter()
+        Interpreter(world.sig, world.task).replay(witness)
+        return witness
+    except (ReplayError, Inconclusive):
+        # Preserve the remaining independent DFS allowance.
+        return None
+    finally:
+        obs.proof_checks += meter.spent - before
+        obs.check_ms += (perf_counter() - start) * 1000
