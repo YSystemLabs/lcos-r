@@ -132,7 +132,19 @@ python3 scripts/analyze_reach_switch.py results/p2-reach-switch results/p2-reach
 python3 scripts/analyze_reach_budget.py results/p2-reach-budget results/p2-reach-budget/repeat313
 ```
 
-## 12. 版本沿革
+## 12. P2 初始事实的局部触发判断
+
+[主实验](P2-trigger-protocol.md)每个环境含 9 种任务流、10 个配对块、每块 13 次请求，五组共享相同的 1,170 个版本。另有 4,773 个历史与控制版本和包含它们的 4,799 个正向核对版本。规划索引故障造成的错误无解、合法却非最短的计划均被源端纠正。修正组合键查找后，单独归档[两套复跑记录](../results/p2-trigger/)并维持原判据。64 个孤立信号的任务整批较旧限额节省约 89%，较按需节省约 9%。
+
+[末端试验](P2-terminal-protocol.md)每个环境 702 个计时版本，另做 16,640 次图结构核对，含重复图。在 32 个起点汇合时，13 次请求均未能在限额内完成正向判断。补充计时与修正后的主实验复跑分开解读。[结论与反例](P2-trigger.md) · [修正和复现](P2-trigger-method.md) · [末端记录](../results/p2-terminal/)
+
+```bash
+python3 scripts/analyze_trigger.py results/p2-trigger results/p2-trigger/repeat313
+python3 scripts/analyze_terminal.py results/p2-terminal results/p2-terminal/repeat313
+python3 scripts/confirm_trigger.py results/p2-trigger/confirm312.csv results/p2-trigger/confirm313.csv
+```
+
+## 13. 版本沿革
 
 | 版本 | 资料 | 阅读范围 |
 |---|---|---|
@@ -147,5 +159,6 @@ python3 scripts/analyze_reach_budget.py results/p2-reach-budget results/p2-reach
 | P2 提前筛选 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/53204bb62cec47a1d01393473cf4cafdf658627b) · [补充实验](https://github.com/YSystemLabs/lcos-r/commit/419056c84410616faa58d6a6ab0b44a815d3462f) | 分离稀疏输入、静态连接、具体目标反查和搜索状态大小的影响 |
 | P2 增量任务 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/9ef8daddc6263486517e2a41af4eb74f8fd310af) · [最短性](https://github.com/YSystemLabs/lcos-r/commit/34d7e9fa7e5fdc845d1314255f15b586fa5baa47) | 受控更新、独立源索引、恢复与遗漏捷径的反例 |
 | P2 正向可达性 | [主实验](https://github.com/YSystemLabs/lcos-r/commit/89fbf308b8cf24586fa92780a815332edebc92bd) · [按需](https://github.com/YSystemLabs/lcos-r/commit/a2238f64cab0611d44cb853f5823b32312eefa7c) · [限额](https://github.com/YSystemLabs/lcos-r/commit/69cdbbf031b4809f26d79ed52aa56594020759cc) | 无信号旁链、环路撤销、两端独立停止与多信号反例 |
+| P2 局部触发 | [触发索引协议](https://github.com/YSystemLabs/lcos-r/commit/60c8484103a22792f75554aa4a61f6ca2206524c) · [末端协议](https://github.com/YSystemLabs/lcos-r/commit/44bb62ee825e9501ebe13947da82cee1897ab6f2) · [修正后复跑](https://github.com/YSystemLabs/lcos-r/commit/37f10a6c1888ae4b808305f982e5c1c37358397a) | 孤立信号、静态组合键、局部重查及多起点汇合 |
 
 旧[一阶段报告](../results/phase1_analysis.md)、[二阶段报告](../results/phase2_analysis.md)、[手工优化数据](../data/manual_opt/)和[早期导出样例](../data/pddl_test/)保留供追溯。模型、任务和验收方式均已调整，早期成功率和显著性统计不作为当前结论的证据。若要追溯当时的实验脚本，请使用原始提交。P2 的进度以[现行路线图](../ROADMAP.md)为准。

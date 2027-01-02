@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [技术笔记](../tech-note-0v3.md) · [实验证据](evidence.md) · [路线图](../ROADMAP.md)
 
-本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证与规划路径另见第 6 至 12 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
+本页主体描述 P1.5 提交 [7f08a48](https://github.com/YSystemLabs/lcos-r/commit/7f08a48c897031912efe415fcdc5593049a90ab8) 中已经运行的代码。P2 的可选验证与规划路径另见第 6 至 13 节。当前架构有两种工作周期。模型版本变化时建立新的会话。任务变化时只为这次请求生成搜索所需的动作实例，源模型始终保留。
 
 ## 一次请求经过哪些检查？
 
@@ -186,3 +186,14 @@ flowchart TD
 [规划端](../src/rewrite/forward.py)撤销失去支撑的推导并从其余入口重建。[源端](../src/core/reachable_source.py)独立维护正向上界，可能破坏既有推导时重新计算。正向上界只允许排除无法满足必要条件的实例。两个方向都可先做短反查，各自用完正向预算时独立放弃不完整结果。任何一端都不能用局部计算中断证明无解。
 
 `generated` 包含反查尝试中产生的完整绑定。`kept` 是交给搜索的动作数。`proof_rules` 是源投影规则数。三者可能相差很大。[版本语义、预算与观测字段](P2-reach-method.md) · [反例与测量](P2-reach.md)
+
+## 13. 从写入记录定位需要重查的初始事实
+
+[ReachabilitySession](../src/rewrite/reachability.py) 新增三个可选策略。`trigger` 维护可启动正向传播的初始事实集合。`rescan` 每版用相同条件重扫，供隔离增量维护的收益。`terminal` 对可识别的单向传播模型进一步检查一步后继。三者沿用短反查和每端独立的 64 次正向限制。默认策略仍为 `delta`。
+
+- [规划索引](../src/rewrite/trigger_index.py)从编译动作记录变量位置。[源索引](../src/core/source_triggers.py)从原始动作和守卫独立匹配。某个起点没有任何满足必要静态条件的消费者时，可以不从它启动。该事实仍在初态中为真。
+- `apply` 写入权威记录。新版本首次调用 `plan` 时两端同步，各自把变更行投影为可能受影响的种子键，按批次最终状态去重重查。完全绑定时直接检查元组。部分绑定的候选列超过 16 行或无法安全定位时保留可能的起点。重新加载后从完整输入重建。
+- `trigger_reviewed` 与 `source_trigger_reviewed` 统计两端复核的键，`trigger_rows` 与 `source_trigger_rows` 记录行检查和点查询。这些是输入维护成本。`terminal_rows` 和 `source_terminal_rows` 另计入各自的正向限额。两端的中止与回退独立。
+- 若上一次省略过无出口且与目标无关的末端，下一版在需要正向范围时重新核对。即使起点筛选只更新一个键，目标变化、失效、搜索与源验证仍可能涉及大量事实。
+
+[完整条件与观测字段](P2-trigger-method.md) · [两种方向的分支对照](P2-trigger.md)
