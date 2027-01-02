@@ -1,0 +1,9 @@
+group,cases,positive,negative,facts,moves,rules
+old,71,56,15,477,811,811
+heldout,32,28,4,506,444,444
+switch,312,180,132,624,1227,1230
+attachments,256,96,160,1264,1728,1728
+directed,4096,3072,1024,13312,17540,17540
+guarded,6,3,3,24,12,12
+gated_small,13,7,6,1273,13,13
+pulse_small,13,8,5,268,110,110
