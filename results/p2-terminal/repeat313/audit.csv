@@ -1,0 +1,6 @@
+group,cases,positive,negative,omitted,source_omitted,bypass,source_bypass
+single,4096,3072,1024,0,72,0,0
+moving,4096,3674,422,0,248,0,0
+cold_single,4096,3072,1024,136,136,0,0
+cold_moving,4096,3674,422,338,338,0,0
+attachments,256,96,160,0,0,0,0
