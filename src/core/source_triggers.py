@@ -4,6 +4,38 @@ from collections import defaultdict
 from src.core.validation import base_name
 
 
+def source_pattern(support):
+    """Check the original action and its guards without consulting compiled terms."""
+    sig = support._source
+    if len(sig.A_t) != 1:
+        return None
+    action, = sig.A_t.values()
+    if len(action.effects) != 1:
+        return None
+    effect, = action.effects
+    if effect.negated or len(effect.args) != 1:
+        return None
+    symbol = base_name(sig, effect.name)
+    terms = list(action.preconditions)
+    for guard in sig.C_t.values():
+        if action.name in guard.actions:
+            terms.extend(guard.requires)
+    dynamic = [p for p in terms if base_name(sig, p.name) == symbol]
+    if len(dynamic) != 1 or dynamic[0].negated or len(dynamic[0].args) != 1:
+        return None
+    before, after = dynamic[0].args[0], effect.args[0]
+    if before == after:
+        return None
+    for p in terms:
+        relation = base_name(sig, p.name)
+        if not p.negated and relation not in support._writers:
+            if tuple(p.args) == (before, after):
+                return symbol, relation, 0
+            if tuple(p.args) == (after, before):
+                return symbol, relation, 1
+    return None
+
+
 class SourceTriggers:
     """A static group can disqualify a start only after checking all compatible rows."""
 

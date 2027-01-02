@@ -3,18 +3,18 @@ from time import perf_counter
 
 from src.core.reachable_source import ReachableSource
 from src.core.search import Result
-from src.core.source_triggers import SourceTriggers
+from src.core.source_triggers import SourceTriggers, source_pattern
 from src.core.validation import require
 from src.rewrite.forward import Forward
 from src.rewrite.incremental import IncrementalSession, _Engine
-from src.rewrite.trigger_index import PlannerTriggers
+from src.rewrite.trigger_index import PlannerTriggers, terminal_pattern
 
 
 class _ReachEngine(_Engine):
     def __init__(self, model, strategy, limit, require_shortest):
         super().__init__(model, "both", require_shortest)
         incremental = strategy != "rebuild"
-        self.local = strategy in ("trigger", "rescan")
+        self.local = strategy in ("trigger", "rescan", "terminal")
         self.rescan = strategy == "rescan"
         bounded = self.local or strategy == "bounded"
         self.probe = bounded or strategy == "auto"
@@ -31,6 +31,9 @@ class _ReachEngine(_Engine):
         if self.local:
             self.planner_triggers = PlannerTriggers(self._parsed[3], self._writes, self.seed_names)
             self.source_triggers = SourceTriggers(self._support)
+        if strategy == "terminal":
+            self.forward.pattern = terminal_pattern(self._parsed[3], self._writes)
+            self._support.pattern = source_pattern(self._support)
 
     def reset(self):
         super().reset()
@@ -74,6 +77,8 @@ class _ReachEngine(_Engine):
                 return probe
         predicate = None
         if self.forward is not None:
+            if self.forward.pattern is not None:
+                self.forward.targets = problem[2] | problem[3]
             predicate = self.forward.prepare(self.planning, self.revision, self.change, obs, deadline)
         return super()._join(problem, mode, obs, deadline, instance_limit, possible=predicate)
 
@@ -93,7 +98,7 @@ class ReachabilitySession(IncrementalSession):
 
     def __init__(self, model, strategy="delta", *, forward_limit=40000, require_shortest=True):
         require(strategy in ("delta", "rebuild", "auto", "bounded", "trigger", "rescan",
-                             "source_only", "plan_only"),
+                             "terminal", "source_only", "plan_only"),
                 "unknown strategy")
         require(type(forward_limit) is int and forward_limit >= 0, "invalid forward budget")
         self._initialize(_ReachEngine(model, strategy, forward_limit, require_shortest))

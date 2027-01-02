@@ -4,6 +4,24 @@ from collections import defaultdict
 from src.rewrite.early import _extend, _ground
 
 
+def terminal_pattern(actions, writes):
+    """Recognize a single monotone unary transfer with a necessary binary edge."""
+    if len(actions) != 1:
+        return None
+    _, yes, no, add, delete = next(iter(actions.values()))
+    if len(add) != 1 or delete or len(add[0][1]) != 1:
+        return None
+    pred, (dst,) = add[0]
+    origins = [xs for p, xs in yes if p == pred]
+    if len(origins) != 1 or len(origins[0]) != 1 or any(p == pred for p, _ in no):
+        return None
+    src, = origins[0]
+    for p, xs in yes:
+        if p not in writes and src != dst and len(xs) == 2 and set(xs) == {src, dst}:
+            return p, xs.index(src), xs.index(dst)
+    return None
+
+
 class PlannerTriggers:
     """Index only conditions whose edited row identifies an entire seed tuple."""
 

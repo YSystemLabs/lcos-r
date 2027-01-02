@@ -27,6 +27,7 @@ class Forward:
         self.producer = defaultdict(list)
         self.limit = limit
         self.incremental = incremental
+        self.pattern = None
         for name, (_, pos, neg, add, _) in actions.items():
             if not add:
                 continue
@@ -43,6 +44,7 @@ class Forward:
 
     def reset(self):
         self.version = None
+        self.omitted = False
         self.parents = {}
         self.children = defaultdict(set)
         self.queue = deque()
@@ -96,11 +98,24 @@ class Forward:
         for name, variables in self.trigger.get((sign, p), ()):
             self._fire(name, variables, args)
 
-    def _initial(self):
+    def _terminal(self, atom, obs):
+        relation, src, dst = self.pattern
+        columns = self.index.columns
+        for row in columns.get((relation, src, atom[1][0]), ()):
+            self.charge()
+            obs.terminal_rows += 1
+            target = row[dst]
+            if (atom[0], (target,)) in self.targets or (relation, src, target) in columns:
+                return False
+        self.omitted = True
+        obs.terminal_skips += 1
+        return True
+
+    def _initial(self, obs):
         seeds = getattr(self.index, "starts", self.index.seeds)
         for atom in self.index.initial if seeds is None else seeds:
             self.charge()
-            if atom[0] in self.growing:
+            if atom[0] in self.growing and (self.pattern is None or not self._terminal(atom, obs)):
                 self._record(atom)
         for name in self.start:
             self._fire(name)
@@ -154,7 +169,8 @@ class Forward:
         self.work = 0
         self.deadline = deadline
         reuse = self.incremental and self.version is version
-        patch = self.incremental and change is not None and self.version is change.previous
+        # A later goal or first outgoing edge can make a skipped leaf relevant.
+        patch = self.incremental and change is not None and self.version is change.previous and not self.omitted
         if not (reuse or patch):
             self.reset()
         self.index = index
@@ -167,7 +183,7 @@ class Forward:
                 obs.forward_removed = self._patch(change)
             else:
                 obs.forward_mode = "rebuild"
-                self._initial()
+                self._initial(obs)
             while self.queue:
                 self.charge()
                 self._trigger(True, self.queue.popleft())

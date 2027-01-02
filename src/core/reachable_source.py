@@ -29,6 +29,7 @@ class ReachableSource(IndexedSource):
     def __init__(self, source, limit, incremental, *, probe=False, index_seeds=False):
         super().__init__(source)
         self.probe = probe
+        self.pattern = None
         self.limit = limit
         self.incremental = incremental
         self.adds = {base_name(source, e.name) for a in source.A_t.values()
@@ -56,6 +57,7 @@ class ReachableSource(IndexedSource):
 
     def clear(self):
         self.version = None
+        self.omitted = False
         self.reached = set()
         self.required = set()
         self.forbidden = set()
@@ -91,7 +93,7 @@ class ReachableSource(IndexedSource):
         if self.incremental and self.version is current:
             obs.source_forward_mode = "repeat"
             return
-        extend = self.incremental and change is not None and change.previous is self.version
+        extend = self.incremental and change is not None and change.previous is self.version and not self.omitted
         pending = []
         if extend:
             for p in change.remove:
@@ -117,10 +119,25 @@ class ReachableSource(IndexedSource):
             self.reached.clear()
             self.required.clear()
             self.forbidden.clear()
+            self.omitted = False
             pending.clear()
+            if self.pattern is not None:
+                symbol, edge, index = self.pattern
+                goals = {world._fact(p, {}) for p in world.task["goal"]}
             initial = world.initial if self.seed_names is None else world.seeds
             for atom in getattr(world, "starts", initial):
                 work.charge()
+                if self.pattern is not None and atom[0] == symbol:
+                    for pair in world.postings.get((edge, index, atom[1][0]), ()):
+                        work.charge()
+                        obs.source_terminal_rows += 1
+                        end = pair[1 - index]
+                        if (symbol, (end,)) in goals or world.postings.get((edge, index, end)):
+                            break
+                    else:
+                        self.omitted = True
+                        obs.source_terminal_skips += 1
+                        continue
                 if atom[0] in self.adds:
                     self.reached.add(atom)
                     pending.append((True, atom))

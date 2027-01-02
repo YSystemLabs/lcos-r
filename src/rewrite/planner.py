@@ -75,6 +75,10 @@ class Observation:
     source_trigger_overflow: int = 0
     starts: int = 0
     source_starts: int = 0
+    terminal_rows: int = 0
+    source_terminal_rows: int = 0
+    terminal_skips: int = 0
+    source_terminal_skips: int = 0
 
 
 def _ms(start):
