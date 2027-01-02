@@ -54,6 +54,10 @@ class SourceTriggers:
                     continue
                 slot = tuple(term.args)
                 usable = [(q, vs, neg) for q, vs, neg in static if all(x in vs for x in slot)]
+                # Multi-column keys need a point lookup. A partial posting would
+                # make overflow depend on changes to other keys.
+                if len(set(slot)) > 1:
+                    usable = [row for row in usable if all(var in slot for var in row[1])]
                 # Choose a maximal variable set, and later use the smallest posting
                 # among *any* positive relations that bind that entire set.
                 bound = max((set(vs) for _, vs, neg in usable if not neg), key=len, default=None)
@@ -76,11 +80,17 @@ class SourceTriggers:
                 continue
             candidates = []
             for name, variables in sources:
+                if all(var in given for var in variables):
+                    # This one assignment suffices. The full group below checks
+                    # membership, repeated variables, types and negative guards.
+                    candidates.append(((tuple(given[x] for x in variables),), variables))
+                    break
                 if not given:
                     candidates.append((w.postings.get((name, None, None), ()), variables))
                 for i, x in enumerate(variables):
                     if x in given:
                         candidates.append((w.postings.get((name, i, given[x]), ()), variables))
+                        break
             rows, pattern = min(candidates, key=lambda item: len(item[0]))
             if len(rows) > 16:
                 self.overflow += 1
@@ -103,10 +113,11 @@ class SourceTriggers:
             if name in self.adds:
                 yield name, args
             for pattern, target, variables in self.inverse.get(name, ()):
-                env = dict(zip(pattern, args, strict=True))
-                # A repeated variable cannot be bound to two different values.
-                if any(env[var] != val for var, val in zip(pattern, args, strict=True)):
-                    continue
+                # Even a row that fails equality may change the length of the
+                # primary posting. Match its first column, then check in _needed.
+                env = {}
+                for var, val in zip(pattern, args, strict=True):
+                    env.setdefault(var, val)
                 atom = target, tuple(env[x] for x in variables)
                 if atom in w.seeds:
                     yield atom

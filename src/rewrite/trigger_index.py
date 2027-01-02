@@ -37,6 +37,10 @@ class PlannerTriggers:
                     continue
                 args = set(variables)
                 anchors = [(p, xs) for p, xs in yes if p not in writes and args.issubset(xs)]
+                # A one-column bucket cannot localize a multi-variable key:
+                # unrelated tuples in it can change the overflow decision.
+                if len(args) > 1:
+                    anchors = [(p, xs) for p, xs in anchors if set(xs) == args]
                 # A consumer without a usable static anchor forces conservative retention.
                 if not anchors:
                     self.tests[pred].append(None)
@@ -48,23 +52,28 @@ class PlannerTriggers:
                             if p not in writes and args <= set(xs) <= bound]
                 for p, xs in positive + negative:
                     self.affected[p].add((pred, tuple(xs.index(x) for x in variables)))
-                fixed = tuple((i, variables.index(x)) for i, x in enumerate(fields) if x in args)
-                self.tests[pred].append((params, variables, relation, fields, fixed, positive, negative))
+                # A full key has at most one row. Otherwise, route bucket changes
+                # through exactly the same first occurrence used by affected[].
+                column = fields.index(variables[0]) if variables and args != bound else None
+                self.tests[pred].append((params, variables, relation, fields, column,
+                                         args == bound, positive, negative))
 
     def _enabled(self, index, seed):
         pred, values = seed
         for test in self.tests.get(pred, ()):
             if test is None:
                 return True
-            params, variables, relation, fields, fixed, yes, no = test
+            params, variables, relation, fields, column, direct, yes, no = test
             env = _extend({}, variables, values, params, index.types)
             if env is None:
                 continue
-            rows = index.rows[relation]
-            for i, j in fixed:
-                col = index.columns.get((relation, i, values[j]), ())
-                if len(col) < len(rows):
-                    rows = col
+            if direct:
+                self.probes += 1
+                if _ground(yes, env) <= index.initial and _ground(no, env).isdisjoint(index.initial):
+                    return True
+                continue
+            rows = (index.rows[relation] if column is None else
+                    index.columns.get((relation, column, values[0]), ()))
             # Unexamined rows could be witnesses. Never use a prefix to rule them out.
             if len(rows) > 16:
                 self.overflow += 1

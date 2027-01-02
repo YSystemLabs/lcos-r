@@ -184,3 +184,50 @@ class TriggerIndexTests(TestCase):
         for key, status in (("instance_limit", "instance_limit"), ("timeout_ms", "timeout"),
                             ("verification_limit", "verification_limit")):
             self.assertEqual(s.plan(r, **{key: 0}).result.status, status)
+
+    def test_unrelated_row_crossing_16_cannot_change_a_point_lookup(self):
+        # In a partial column, a new unrelated row once made rescan report
+        # overflow while the incremental index still excluded the same seed.
+        for repeated in (False, True):
+            with self.subTest(repeated=repeated):
+                m = SemanticSignature(S_t={"object": None})
+                _pred(m, "token", "object" if repeated else "object object")
+                _pred(m, "edge", "object object")
+                if repeated:
+                    _action(m, "flip", "x:object y:object", "token x, edge x x", "token y")
+                    initial, target, y = "token a", "token b", "a"
+                else:
+                    _action(m, "flip", "x:object y:object", "token x y, edge x y", "token y x")
+                    initial, target, y = "token a b", "token b a", "b"
+                objects = "a:object b:object " + " ".join(f"z{i}:object" for i in range(17))
+                facts = [initial] + [f"edge a z{i}" for i in range(16)] + [f"edge z{i} {y}" for i in range(17)]
+                t = case("columns", "", objects, ", ".join(facts), target, None)
+                for mode in ("trigger", "rescan"):
+                    s = ReachabilitySession(m, mode)
+                    r = s.load(t)
+                    check(t, s.plan(r))
+                    for edit, expected in (("edge a z16", 0), (f"edge a {y}", 1)):
+                        r = s.apply(r, add=atoms(edit))
+                        o = s.plan(r)
+                        self.assertEqual((o.starts, o.source_starts), (expected, expected))
+                        self.assertEqual(o.result.status, "verified" if expected else "unsolvable")
+
+    def test_repeated_partial_key_observes_overflow_and_retraction(self):
+        m = SemanticSignature(S_t={"object": None})
+        _pred(m, "token", "object")
+        _pred(m, "edge", "object object object")
+        _action(m, "move", "x:object y:object", "token x, edge x x y", "token y")
+        names = "a:object b:object " + " ".join(f"z{i}:object" for i in range(17))
+        facts = "token a, " + ", ".join(f"edge a b z{i}" for i in range(16))
+        t = case("partial", "", names, facts, "token b", None)
+        for mode in ("trigger", "rescan"):
+            s = ReachabilitySession(m, mode)
+            r = s.load(t)
+            check(t, s.plan(r))
+            extra = atoms("edge a b z16")
+            for edits, expected in ((dict(add=extra), 1), (dict(remove=extra), 0)):
+                r = s.apply(r, **edits)
+                o = s.plan(r)
+                check(t, o)
+                self.assertEqual((o.starts, o.source_starts), (expected, expected))
+                self.assertEqual((o.trigger_overflow, o.source_trigger_overflow), (expected, expected))
