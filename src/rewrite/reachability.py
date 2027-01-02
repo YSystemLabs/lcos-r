@@ -1,17 +1,23 @@
 """Opt-in forward upper bounds plus signed backward demand on authoritative streams."""
+from time import perf_counter
+
 from src.core.reachable_source import ReachableSource
 from src.core.search import Result
+from src.core.source_triggers import SourceTriggers
 from src.core.validation import require
 from src.rewrite.forward import Forward
 from src.rewrite.incremental import IncrementalSession, _Engine
+from src.rewrite.trigger_index import PlannerTriggers
 
 
 class _ReachEngine(_Engine):
     def __init__(self, model, strategy, limit, require_shortest):
         super().__init__(model, "both", require_shortest)
         incremental = strategy != "rebuild"
-        bounded = strategy == "bounded"
-        self.probe = strategy in ("auto", "bounded")
+        self.local = strategy in ("trigger", "rescan")
+        self.rescan = strategy == "rescan"
+        bounded = self.local or strategy == "bounded"
+        self.probe = bounded or strategy == "auto"
         if bounded:
             limit = min(limit, 64)
         self.forward = None
@@ -22,6 +28,9 @@ class _ReachEngine(_Engine):
         if strategy != "plan_only":
             self._support = ReachableSource(self._source, limit, incremental, probe=self.probe,
                                             index_seeds=bounded)
+        if self.local:
+            self.planner_triggers = PlannerTriggers(self._parsed[3], self._writes, self.seed_names)
+            self.source_triggers = SourceTriggers(self._support)
 
     def reset(self):
         super().reset()
@@ -34,9 +43,26 @@ class _ReachEngine(_Engine):
     def _prepare(self, store):
         result = super()._prepare(store)
         self.change = store.change
+        if self.local:
+            try:
+                start = perf_counter()
+                self.planner_triggers.update(self.planning, self.route, self.change, self.rescan)
+                middle = perf_counter()
+                self.source_triggers.update(self.reference.world, self.route, self.change, self.rescan)
+                self.index_ms = (middle - start) * 1000, (perf_counter() - middle) * 1000
+            except Exception:
+                self.reset()
+                raise
         return result
 
     def _join(self, problem, mode, obs, deadline, instance_limit):
+        if self.local:
+            a, b = self.planner_triggers, self.source_triggers
+            obs.trigger_ms, obs.source_trigger_ms = self.index_ms
+            obs.trigger_reviewed, obs.source_trigger_reviewed = a.reviewed, b.reviewed
+            obs.trigger_rows, obs.source_trigger_rows = a.probes, b.probes
+            obs.trigger_overflow, obs.source_trigger_overflow = a.overflow, b.overflow
+            obs.starts, obs.source_starts = len(self.planning.starts), len(self.reference.world.starts)
         if self.probe:
             before = obs.generated
             probe = super()._join(problem, mode, obs, deadline, min(instance_limit, before + 16))
@@ -66,7 +92,8 @@ class ReachabilitySession(IncrementalSession):
     """The existing load/apply/plan/invalidate contract, with independent reachability."""
 
     def __init__(self, model, strategy="delta", *, forward_limit=40000, require_shortest=True):
-        require(strategy in ("delta", "rebuild", "auto", "bounded", "source_only", "plan_only"),
+        require(strategy in ("delta", "rebuild", "auto", "bounded", "trigger", "rescan",
+                             "source_only", "plan_only"),
                 "unknown strategy")
         require(type(forward_limit) is int and forward_limit >= 0, "invalid forward budget")
         self._initialize(_ReachEngine(model, strategy, forward_limit, require_shortest))

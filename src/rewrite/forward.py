@@ -56,6 +56,10 @@ class Forward:
             raise TimeoutError
 
     def possible(self, atom):
+        # A skipped start is still true. It can satisfy the goal, a delete-only
+        # consumer, or a newly enabled binding triggered by a different premise.
+        if hasattr(self.index, "starts") and atom in self.index.initial:
+            return True
         return atom in (self.parents if atom[0] in self.growing else self.index.initial)
 
     def _record(self, fact, dependencies=()):
@@ -93,7 +97,7 @@ class Forward:
             self._fire(name, variables, args)
 
     def _initial(self):
-        seeds = self.index.seeds
+        seeds = getattr(self.index, "starts", self.index.seeds)
         for atom in self.index.initial if seeds is None else seeds:
             self.charge()
             if atom[0] in self.growing:
@@ -133,7 +137,8 @@ class Forward:
         for atom in add:
             self.charge()
             if atom[0] in self.growing:
-                self._record(atom)
+                if not hasattr(self.index, "starts") or atom in self.index.starts:
+                    self._record(atom)
             else:
                 self._trigger(True, atom)
         for atom in remove:

@@ -64,6 +64,17 @@ class Observation:
     source_forward_facts: int = 0
     probe_generated: int = 0  # Already included in generated.
     probe_checks: int = 0  # Already included in build_checks.
+    # Optional initial-trigger maintenance. Timings already included in prepare_ms.
+    trigger_ms: float = 0
+    source_trigger_ms: float = 0
+    trigger_reviewed: int = 0
+    source_trigger_reviewed: int = 0
+    trigger_rows: int = 0
+    source_trigger_rows: int = 0
+    trigger_overflow: int = 0
+    source_trigger_overflow: int = 0
+    starts: int = 0
+    source_starts: int = 0
 
 
 def _ms(start):

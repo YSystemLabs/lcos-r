@@ -1,0 +1,93 @@
+"""Independent source-side start selection. Read only declarations and source records."""
+from collections import defaultdict
+
+from src.core.validation import base_name
+
+
+class SourceTriggers:
+    """A static group can disqualify a start only after checking all compatible rows."""
+
+    def __init__(self, support):
+        sig = support._source
+        self.adds = support.adds
+        self.readers = defaultdict(list)
+        self.inverse = defaultdict(set)
+        for name, conditions in support.conditions.items():
+            static = [(base_name(sig, p.name), tuple(p.args), p.negated)
+                      for p in conditions if base_name(sig, p.name) not in support._writers]
+            types = {v.name: v.type_name for v in sig.A_t[name].parameters}
+            for term in conditions:
+                pred = base_name(sig, term.name)
+                if term.negated or pred not in self.adds:
+                    continue
+                slot = tuple(term.args)
+                usable = [(q, vs, neg) for q, vs, neg in static if all(x in vs for x in slot)]
+                # Choose a maximal variable set, and later use the smallest posting
+                # among *any* positive relations that bind that entire set.
+                bound = max((set(vs) for _, vs, neg in usable if not neg), key=len, default=None)
+                if bound is None:
+                    self.readers[pred].append(None)
+                    continue
+                group = [row for row in usable if bound.issuperset(row[1])]
+                for q, vs, _ in group:
+                    self.inverse[q].add((vs, pred, slot))
+                sources = [(q, vs) for q, vs, neg in group if not neg and set(vs) == bound]
+                self.readers[pred].append((slot, types, group, sources))
+
+    def _needed(self, w, fact):
+        for reader in self.readers.get(fact[0], ()):
+            if reader is None:
+                return True
+            slot, types, terms, sources = reader
+            given = dict(zip(slot, fact[1], strict=True))
+            if any(given[x] != v for x, v in zip(slot, fact[1], strict=True)):
+                continue
+            candidates = []
+            for name, variables in sources:
+                if not given:
+                    candidates.append((w.postings.get((name, None, None), ()), variables))
+                for i, x in enumerate(variables):
+                    if x in given:
+                        candidates.append((w.postings.get((name, i, given[x]), ()), variables))
+            rows, pattern = min(candidates, key=lambda item: len(item[0]))
+            if len(rows) > 16:
+                self.overflow += 1
+                return True
+            for row in rows:
+                self.probes += 1
+                assignment = given.copy()
+                for var, val in zip(pattern, row, strict=True):
+                    if assignment.setdefault(var, val) != val or val not in w.domains.get(types[var], ()):
+                        break
+                else:
+                    if all(((q, tuple(assignment[x] for x in vs)) in w.initial) != neg
+                           for q, vs, neg in terms):
+                        return True
+        return False
+
+    def _touched(self, w, changes):
+        for term in changes:
+            name, args = w._fact(term, {})
+            if name in self.adds:
+                yield name, args
+            for pattern, target, variables in self.inverse.get(name, ()):
+                env = dict(zip(pattern, args, strict=True))
+                # A repeated variable cannot be bound to two different values.
+                if any(env[var] != val for var, val in zip(pattern, args, strict=True)):
+                    continue
+                atom = target, tuple(env[x] for x in variables)
+                if atom in w.seeds:
+                    yield atom
+
+    def update(self, w, route, change, rescan):
+        self.probes = self.overflow = self.reviewed = 0
+        if route == "repeat":
+            return
+        if route == "delta" and not rescan:
+            affected = set(self._touched(w, change.remove + change.add))
+            w.starts.difference_update(affected)
+        else:
+            affected = w.seeds
+            w.starts = set()
+        self.reviewed = len(affected)
+        w.starts.update(fact for fact in affected if fact in w.seeds and self._needed(w, fact))

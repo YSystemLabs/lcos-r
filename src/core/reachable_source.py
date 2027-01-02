@@ -105,6 +105,9 @@ class ReachableSource(IndexedSource):
                 atom = world._fact(p, {})
                 if atom in self.forbidden:
                     extend = False
+                if (atom[0] in self.adds and hasattr(world, "starts")
+                        and atom not in world.starts):
+                    continue
                 pending.append((True, atom))
         if extend:
             obs.source_forward_mode = "delta"
@@ -115,7 +118,8 @@ class ReachableSource(IndexedSource):
             self.required.clear()
             self.forbidden.clear()
             pending.clear()
-            for atom in world.initial if self.seed_names is None else world.seeds:
+            initial = world.initial if self.seed_names is None else world.seeds
+            for atom in getattr(world, "starts", initial):
                 work.charge()
                 if atom[0] in self.adds:
                     self.reached.add(atom)

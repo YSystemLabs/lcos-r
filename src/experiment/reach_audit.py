@@ -81,7 +81,12 @@ def inspect(solver, revision, model, task, obs, *, large_signal=False, oracle=No
         (negative if p.negated else positive).add(world._fact(p, {}))
     selection = ground_slice(rules, positive, negative)
     engine = solver._engine
-    require(engine.forward.parents.keys() == expected, "planner fixed point")
+    # Filtered starts leave dormant initial truths in the authoritative index.
+    # Check logical sets, not the internal representation of the queue.
+    planned = set(engine.forward.parents)
+    if hasattr(engine.planning, "starts"):
+        planned.update(engine.planning.seeds)
+    require(planned == expected, "planner fixed point")
     problem = engine.planning.problem(engine._source, task["goal"])
     actual = engine._select_moves(problem, engine.arm, Observation(), inf, BUDGETS["instance_limit"])
     require(len(actual) == len(selection) == obs.kept and set(actual) == set(selection),
@@ -93,7 +98,10 @@ def inspect(solver, revision, model, task, obs, *, large_signal=False, oracle=No
     finally:
         support.context = None
     tracked, projected = source_projection(rules, positive, negative)
-    require(support.reached == expected, "source fixed point")
+    confirmed = set(support.reached)
+    if hasattr(engine.reference.world, "starts"):
+        confirmed.update(engine.reference.world.seeds)
+    require(confirmed == expected, "source fixed point")
     require(scope.facts == tracked and scope.rules == projected and
             scope.initial == world.initial & tracked and scope.positive == positive and
             scope.negative == negative, "incorrect projected source rules")
@@ -102,11 +110,11 @@ def inspect(solver, revision, model, task, obs, *, large_signal=False, oracle=No
                 moves=len(selection), rules=len(projected))
 
 
-def prior():
+def prior(session=ReachabilitySession):
     model, old = source_model()
     for group, m, tasks in (("old", model, old), ("heldout", model, heldout()),
                             ("switch", switches(), worlds())):
-        solver = ReachabilitySession(m)
+        solver = session(m)
         c = Counter()
         for task in tasks:
             rev = solver.load(task)
@@ -118,7 +126,7 @@ def prior():
         for i, (m, t) in enumerate(pairs):
             current = set(t["init"])
             if i == 0:
-                solver = ReachabilitySession(m)
+                solver = session(m)
                 rev = solver.load(t)
             else:
                 rev = solver.apply(rev, add=current - before, remove=before - current)
