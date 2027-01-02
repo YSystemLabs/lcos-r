@@ -8,6 +8,7 @@ from scripts.analyze_early import keyed, read
 from scripts.analyze_incremental import mid, pair
 from scripts.analyze_reach import outcome
 from scripts.analyze_reach_switch import check_counts
+from scripts.analyze_trigger import check_clock
 from src.experiment.p2_audit import require
 from src.experiment.terminal_cases import ARMS, BLOCKS, DESIGNS, stream
 
@@ -40,8 +41,7 @@ def analyze(folder):
                 rows[arm].append(r)
                 require(int(r["slot"]) == slot and r["known"] == "13" and r["positive"] == trial["positive"],
                         "order or coverage")
-                require(float(r["cold"]) > 0 and float(r["warm"]) > 0 and
-                        abs(float(r["cold"]) + 12 * float(r["warm"]) - float(r["total"])) < .1, "clock")
+                check_clock(r)
                 if seed == BLOCKS[0][0]:
                     memory[arm] = int(peaks.pop(ak)["peak_bytes"]) / 2**20
                 if arm != "auto":
@@ -52,6 +52,9 @@ def analyze(folder):
                 if arm != "terminal":
                     continue
                 items = [detail.pop(key + (str(i),)) for i in range(13)]
+                require(abs(float(items[0]["total"]) - float(r["cold"])) < .00002 and
+                        abs(sum(float(x["total"]) for x in items[1:]) - 12 * float(r["warm"])) < .00013,
+                        "individual request clocks")
                 for frame, item in zip(frames, items, strict=True):
                     outcome(frame, item)
                     require(item["proof_status"] == ("support_proved" if frame.length is None

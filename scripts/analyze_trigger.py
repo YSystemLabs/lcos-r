@@ -12,6 +12,16 @@ from src.experiment.p2_audit import require
 from src.experiment.trigger_cases import ARMS, DESIGNS, GRID, SEEDS, blocks, workload
 
 
+def check_clock(row):
+    # The batch clock never stops. The individual clocks exclude the loop
+    # between requests, which can be preempted. Keep this cost in total.
+    total, first, warm = (float(row[k]) for k in ("total", "cold", "warm"))
+    gap = total - first - 12 * warm
+    require(first > 0 and warm > 0 and -.00008 <= gap < total, "inconsistent clock")
+    if gap >= .1:
+        print("inter-request gap (ms)", row["family"], row["arm"], row["seed"], round(gap, 5))
+
+
 def checks(folder):
     groups = dict(old=71, heldout=32, switch=312, attachments=256, directed=4096, guarded=6)
     for name in ("prior", "full"):
@@ -57,7 +67,9 @@ def verify_steps(items, summary, audit, frames):
         require(sum(r[k] == "bypass" for r in items) == int(summary[field]), "fallback count")
     require(items[1]["kept"] == summary["edit_kept"] and items[1]["rules"] == summary["edit_rules"],
             "first edit counts")
-    require(abs(sum(float(r["total"]) for r in items) - float(summary["total"])) < .1, "step times")
+    require(abs(float(items[0]["total"]) - float(summary["cold"])) < .00002 and
+            abs(sum(float(r["total"]) for r in items[1:]) - 12 * float(summary["warm"])) < .00013,
+            "individual request clocks")
 
 
 def analyze(folder):
@@ -82,8 +94,7 @@ def analyze(folder):
                 r = times.pop(ak)
                 require(int(r["slot"]) == slot and r["known"] == "13" and r["positive"] == audit["positive"],
                         "arm order or coverage")
-                require(float(r["warm"]) > 0 and float(r["cold"]) > 0 and
-                        abs(float(r["cold"]) + 12 * float(r["warm"]) - float(r["total"])) < .1, "times")
+                check_clock(r)
                 if arm in ("trigger", "rescan", "bounded"):
                     require(max(int(r["max_forward"]), int(r["max_source"])) <= 64, "propagation limit")
                 rows[arm].append(r)
